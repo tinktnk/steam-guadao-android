@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Steam挂刀助手</string>
+    <string name="title_activity_main">Steam挂刀助手</string>
+    <string name="package_name">com.guadao.steamhelper</string>
+    <string name="custom_url_scheme">com.guadao.steamhelper</string>
+</resources>

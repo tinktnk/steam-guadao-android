@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Steam 挂刀助手 — CS2 / Dota 2</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --surface-2: #172032;
+      --surface-3: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --buff: #3b82f6;
+      --buff-bg: rgba(59, 130, 246, 0.15);
+      --yyyp: #f59e0b;
+      --yyyp-bg: rgba(245, 158, 11, 0.15);
+      --steam: #0ea5e9;
+      --steam-bg: rgba(14, 165, 233, 0.15);
+      --cs2: #06b6d4;
+      --cs2-bg: rgba(6, 182, 212, 0.15);
+      --dota: #ef4444;
+      --dota-bg: rgba(239, 68, 68, 0.16);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bottom-nav-h: 64px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, Monaco, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(900px 420px at 10% -10%, rgba(14, 165, 233, 0.09), transparent 60%),
+        radial-gradient(800px 400px at 95% -10%, rgba(239, 68, 68, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding-top: var(--safe-top);
+      background: rgba(11, 15, 23, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: rgba(56, 189, 248, 0.4); color: #fff; }
+    .btn-emerald { background: var(--emerald-bg); border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+    .btn-danger { background: var(--rose-bg); border-color: rgba(244, 63, 94, 0.35); color: #fb7185; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+
+    /* Main Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 16px 40px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--kpi-accent, #0ea5e9), transparent);
+      opacity: 0.75;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .kpi-value { font-size: 19px; font-weight: 700; line-height: 1.2; }
+    .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Desktop Tabs */
+    .desktop-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn.active { background: var(--surface-3); color: #fff; box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .tab-badge { font-size: 11px; padding: 1px 6px; border-radius: 99px; background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
+
+    /* Bottom Navigation (Mobile < 768px) */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      height: calc(var(--bottom-nav-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-strong);
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .bnav-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+    .bnav-btn svg { width: 20px; height: 20px; }
+    .bnav-btn.active { color: #38bdf8; }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .panel-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      background: var(--surface-2);
+      white-space: nowrap;
+    }
+    .status-pill.live { color: #34d399; border-color: rgba(16,185,129,0.4); background: var(--emerald-bg); }
+    .status-pill.demo { color: #fbbf24; border-color: rgba(245,158,11,0.4); background: var(--amber-bg); }
+    .status-dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; flex-shrink: 0; }
+
+    /* Filters */
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--steam); }
+    .textarea { resize: vertical; min-height: 104px; font-family: var(--font-mono); font-size: 12px; }
+
+    /* Quick Game Pills */
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--steam-bg); color: #38bdf8; border-color: rgba(14, 165, 233, 0.45); }
+    .chip.chip-dota.active { background: var(--dota-bg); color: #f87171; border-color: rgba(239, 68, 68, 0.45); }
+    .chip.chip-cs2.active { background: var(--cs2-bg); color: #22d3ee; border-color: rgba(6, 182, 212, 0.45); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-buff { background: var(--buff-bg); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .badge-yyyp { background: var(--yyyp-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-steam { background: var(--steam-bg); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.35); }
+    .badge-cs2 { background: var(--cs2-bg); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.38); }
+    .badge-dota { background: var(--dota-bg); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.42); }
+    .badge-emerald { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-amber { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-rose { background: var(--rose-bg); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge-muted { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .ratio-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.2;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .ratio-good { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .ratio-mid { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .ratio-high { background: var(--rose-bg); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .ratio-sub { font-size: 10px; opacity: 0.85; font-weight: 500; }
+
+    /* Desktop Table View */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 960px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .best-price { font-weight: 700; color: #fff; }
+    .best-tag { font-size: 10px; padding: 0 5px; border-radius: 4px; background: rgba(16, 185, 129, 0.18); color: #34d399; margin-left: 4px; font-weight: 600; }
+    .quick-links { display: inline-flex; gap: 5px; }
+    .quick-link {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      text-decoration: none;
+      background: var(--surface-2);
+    }
+    .quick-link:hover { color: #fff; border-color: var(--steam); }
+    .actions-cell { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* Mobile Card List */
+    .mobile-cards { display: none; flex-direction: column; gap: 10px; }
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-title { font-weight: 700; font-size: 14px; line-height: 1.35; display: flex; flex-direction: column; gap: 4px; }
+    .card-prices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .price-cell-label { font-size: 10.5px; color: var(--text-dim); margin-bottom: 2px; }
+    .price-cell-val { font-size: 13px; font-weight: 700; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Auto refresh */
+    .auto-refresh-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 9px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .auto-refresh-box select { background: transparent; border: 0; color: var(--text); font-size: 12px; font-family: inherit; outline: none; }
+    .auto-refresh-box select option { background: var(--surface); color: var(--text); }
+
+    /* Progress banner */
+    .refresh-progress {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      background: rgba(14, 165, 233, 0.1);
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #bae6fd;
+    }
+
+    /* Calculator */
+    .calc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .calc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .calc-result { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; display: flex; flex-direction: column; gap: 7px; }
+    .calc-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .calc-row.highlight { padding-top: 8px; margin-top: 2px; border-top: 1px dashed var(--border-strong); font-size: 15px; font-weight: 700; }
+    .calc-row span:first-child { color: var(--text-muted); }
+
+    /* Cooldown track */
+    .cd-box { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+    .cd-track { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+    .cd-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #38bdf8); }
+    .cd-fill.done { background: var(--emerald); }
+
+    /* Alerts */
+    .alert { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 12.5px; line-height: 1.5; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); }
+    .alert-info { border-color: rgba(14,165,233,0.35); background: rgba(14,165,233,0.08); color: #bae6fd; }
+    .alert-warn { border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.08); color: #fde68a; }
+    .alert-err { border-color: rgba(244,63,94,0.4); background: rgba(244,63,94,0.1); color: #fecdd3; }
+    .alert-ok { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); color: #a7f3d0; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-lg { max-width: 940px; }
+    .modal-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-title { font-size: 15px; font-weight: 700; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .modal-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: flex-end; gap: 8px; background: rgba(11, 15, 23, 0.45); }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-dim); }
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(20px + var(--safe-bottom));
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      width: calc(100% - 32px);
+      max-width: 380px;
+      align-items: center;
+    }
+    .toast {
+      pointer-events: auto;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      width: 100%;
+    }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.55); }
+    .toast.err { border-color: rgba(244, 63, 94, 0.55); }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.55); }
+
+    @media (max-width: 1060px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calc-grid { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile layout (< 768px) */
+    @media (max-width: 767px) {
+      .container {
+        padding: 12px 12px calc(var(--bottom-nav-h) + var(--safe-bottom) + 22px);
+      }
+      .header-inner { padding: 10px 12px; }
+      .brand-sub { display: none; }
+      .desktop-tabs-bar { display: none; }
+      .bottom-nav { display: grid; }
+      .table-wrap.desktop-only { display: none; }
+      .mobile-cards { display: flex; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+      .kpi-card { padding: 10px 11px; }
+      .kpi-value { font-size: 16px; }
+      .kpi-label span:last-child { display: none; }
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+      .mobile-filter-toggle { display: inline-flex !important; }
+      .filters-collapsible.collapsed { display: none; }
+      .toast-container { bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 14px); }
+      .modal-backdrop { padding: 0; align-items: flex-end; }
+      .modal { max-height: 92vh; border-radius: 18px 18px 0 0; padding-bottom: var(--safe-bottom); }
+    }
+    .mobile-filter-toggle { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-title">Steam 挂刀助手</div>
+          <div class="brand-sub">
+            <span class="badge badge-cs2" style="padding:0 5px;font-size:10px;">CS2</span>
+            <span class="badge badge-dota" style="padding:0 5px;font-size:10px;">Dota 2</span>
+            <span class="badge badge-buff" style="padding:0 5px;font-size:10px;">BUFF</span>
+            <span class="badge badge-yyyp" style="padding:0 5px;font-size:10px;">悠悠有品</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="status-pill demo" id="netModePill" style="cursor:pointer;">
+          <span class="status-dot"></span>
+          <span id="netModeText">检测网络模式…</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Persistent KPI Summary -->
+    <section class="kpi-grid" aria-label="个人账本概览">
+      <div class="kpi-card" style="--kpi-accent:#3b82f6;">
+        <div class="kpi-label"><span>累计投入本金</span><span class="badge badge-muted" id="kpiOrderCount">0 单</span></div>
+        <div class="kpi-value num" id="kpiTotalCost">¥0.00</div>
+        <div class="kpi-sub" id="kpiPlatformSplit">BUFF ¥0 · 有品 ¥0</div>
+      </div>
+      <div class="kpi-card" style="--kpi-accent:#0ea5e9;">
+        <div class="kpi-label"><span>预计/实得余额</span><span class="badge badge-steam">税后</span></div>
+        <div class="kpi-value num" id="kpiTotalNet">¥0.00</div>
+        <div class="kpi-sub" id="kpiSavings">节省 ¥0.00</div>
+      </div>
+      <div class="kpi-card" style="--kpi-accent:#10b981;">
+        <div class="kpi-label"><span>综合实际折扣</span><span class="badge badge-emerald" id="kpiDiscountBadge">暂无</span></div>
+        <div class="kpi-value num" id="kpiAvgRatio">—</div>
+        <div class="kpi-sub" id="kpiPer100">每¥100余额 —</div>
+      </div>
+      <div class="kpi-card" style="--kpi-accent:#f59e0b;">
+        <div class="kpi-label"><span>冷却 / 可上架</span><span class="badge badge-amber" id="kpiSoldCount">已售 0</span></div>
+        <div class="kpi-value num" id="kpiCooldownStats">0 / 0</div>
+        <div class="kpi-sub" id="kpiNextUnlock">暂无冷却中饰品</div>
+      </div>
+    </section>
+
+    <!-- Desktop Tab Bar -->
+    <div class="desktop-tabs-bar">
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="screener">挂刀选品 <span class="tab-badge" id="badgeScreenerCount">25</span></button>
+        <button class="tab-btn" data-tab="ledger">账本与冷却 <span class="tab-badge" id="badgeLedgerCount">0</span></button>
+        <button class="tab-btn" data-tab="calc">税后速算</button>
+        <button class="tab-btn" data-tab="settings">设置 / 备份</button>
+      </nav>
+      <div class="status-pill demo" id="marketSourcePill">当前行情：内置演示数据</div>
+    </div>
+
+    <!-- TAB 1: Screener -->
+    <section id="tab-screener">
+      <div class="panel">
+        <div class="chip-row">
+          <button class="chip active" data-quick-game="ALL">全部 (25)</button>
+          <button class="chip chip-cs2" data-quick-game="CS2">CS2 (15)</button>
+          <button class="chip chip-dota" data-quick-game="DOTA2">Dota 2 (10)</button>
+          <button class="btn btn-sm mobile-filter-toggle" id="btnToggleFilters" style="margin-left:auto;">筛选条件</button>
+        </div>
+        <div class="toolbar-actions" style="margin-bottom:10px;">
+          <button class="btn btn-emerald btn-sm" id="btnRefreshSteam">刷新 Steam 价</button>
+          <button class="btn btn-primary btn-sm" id="btnFetchLive">拉取 CSQAQ</button>
+          <button class="btn btn-danger btn-sm hidden" id="btnCancelSteam">停止</button>
+          <div class="auto-refresh-box">
+            <span>定时</span>
+            <select id="autoRefreshSelect">
+              <option value="0">关</option>
+              <option value="60">60秒</option>
+              <option value="180">3分</option>
+              <option value="300">5分</option>
+            </select>
+            <span class="num" id="autoRefreshCountdown" style="color:#38bdf8;"></span>
+          </div>
+          <button class="btn btn-sm" id="btnResetFilters">重置</button>
+        </div>
+
+        <div class="refresh-progress hidden" id="steamRefreshBanner">
+          <span id="steamRefreshText">正在刷新 Steam 实时价…</span>
+          <span class="num" id="steamRefreshCount">0 / 0</span>
+        </div>
+
+        <div class="filters-grid filters-collapsible collapsed" id="screenerFilters">
+          <div class="field">
+            <label for="fKeyword">饰品搜索</label>
+            <input class="input" id="fKeyword" type="text" placeholder="AK-47 / 至宝 / 龙爪..." />
+          </div>
+          <div class="field">
+            <label for="fPlatform">买入平台</label>
+            <select class="select" id="fPlatform">
+              <option value="BEST">自动取最低价</option>
+              <option value="BUFF">仅看网易 BUFF</option>
+              <option value="YYYP">仅看悠悠有品</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fSteamMode">Steam 基准</label>
+            <select class="select" id="fSteamMode">
+              <option value="SELL">最低在售价</option>
+              <option value="BUY">最高求购价 (秒出)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fMaxPrice">最高买入价 (¥)</label>
+            <input class="input num" id="fMaxPrice" type="number" min="0" step="50" placeholder="不限" />
+          </div>
+          <div class="field">
+            <label for="fMaxRatio">最高挂刀比例</label>
+            <input class="input num" id="fMaxRatio" type="number" min="0.1" max="1.5" step="0.01" placeholder="如 0.78" />
+          </div>
+          <div class="field">
+            <label for="fSort">排序</label>
+            <select class="select" id="fSort">
+              <option value="ratio_asc">折扣低 → 高</option>
+              <option value="buy_asc">价格低 → 高</option>
+              <option value="buy_desc">价格高 → 低</option>
+              <option value="vol_desc">日成交高 → 低</option>
+              <option value="save_desc">省钱高 → 低</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="table-wrap desktop-only">
+        <table>
+          <thead>
+            <tr>
+              <th style="min-width:260px;">饰品 / 直达查价</th>
+              <th class="text-right">网易 BUFF</th>
+              <th class="text-right">悠悠有品</th>
+              <th class="text-right">Steam 在售 / 求购</th>
+              <th class="text-right">税后净得</th>
+              <th class="text-right">挂刀折扣</th>
+              <th class="text-right">预计省钱</th>
+              <th class="text-right">日成交</th>
+              <th class="text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="screenerTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Card List -->
+      <div class="mobile-cards" id="screenerCards"></div>
+
+      <div style="margin-top:10px;font-size:11.5px;color:var(--text-dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <span id="screenerMeta">显示 0 件</span>
+        <span><strong style="color:#34d399;">≤0.72 极佳</strong> · <strong style="color:#fbbf24;">0.72–0.78 良好</strong> · <strong style="color:#fb7185;">&gt;0.78 偏高</strong></span>
+      </div>
+    </section>
+
+    <!-- TAB 2: Ledger -->
+    <section id="tab-ledger" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">个人倒余额账本 &amp; 冷却追踪</div>
+          <div class="toolbar-actions">
+            <button class="btn btn-primary btn-sm" id="btnAddOrder">+ 记一笔</button>
+            <button class="btn btn-emerald btn-sm" id="btnOpenPasteModal">批量粘贴</button>
+            <button class="btn btn-sm" id="btnExportCsv">导出 CSV</button>
+            <button class="btn btn-danger btn-sm" id="btnClearLedger">清空</button>
+          </div>
+        </div>
+        <div class="filters-grid">
+          <div class="field"><label for="lSearch">搜索饰品/备注</label><input class="input" id="lSearch" type="text" placeholder="关键词..." /></div>
+          <div class="field"><label for="lGame">游戏</label><select class="select" id="lGame"><option value="ALL">全部</option><option value="CS2">CS2</option><option value="DOTA2">Dota 2</option></select></div>
+          <div class="field"><label for="lPlatform">平台</label><select class="select" id="lPlatform"><option value="ALL">全部</option><option value="BUFF">网易 BUFF</option><option value="YYYP">悠悠有品</option></select></div>
+          <div class="field"><label for="lStatus">状态</label><select class="select" id="lStatus"><option value="ALL">全部</option><option value="cooldown">冷却中</option><option value="ready">可上架</option><option value="listed">已上架</option><option value="sold">已售出</option></select></div>
+        </div>
+      </div>
+
+      <div class="table-wrap desktop-only">
+        <table>
+          <thead>
+            <tr>
+              <th style="min-width:230px;">饰品 / 备注</th>
+              <th>平台</th>
+              <th class="text-right">买入 × 数量</th>
+              <th class="text-right">总成本</th>
+              <th class="text-right">Steam 价</th>
+              <th class="text-right">税后实得</th>
+              <th class="text-right">折扣</th>
+              <th>冷却 / 状态</th>
+              <th class="text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="mobile-cards" id="ledgerCards"></div>
+    </section>
+
+    <!-- TAB 3: Calculator -->
+    <section id="tab-calc" class="hidden">
+      <div class="calc-grid">
+        <div class="calc-card">
+          <div>
+            <div class="panel-title">1. 正向税后速算</div>
+            <div style="font-size:12px;color:var(--text-muted);">CS2 与 Dota 2 通用 15% 手续费（5%+10%，各最低¥0.01）</div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field"><label for="cFwdBuy">平台买入价 (¥)</label><input class="input num" id="cFwdBuy" type="number" min="0" step="0.01" value="182.00" /></div>
+            <div class="field"><label for="cFwdSteam">Steam 挂售/求购价 (¥)</label><input class="input num" id="cFwdSteam" type="number" min="0" step="0.01" value="289.00" /></div>
+          </div>
+          <div class="calc-result" id="cFwdResult"></div>
+        </div>
+
+        <div class="calc-card">
+          <div>
+            <div class="panel-title">2. 反向目标上架价</div>
+            <div style="font-size:12px;color:var(--text-muted);">输入买入价与目标折扣，算出 Steam 最低挂售价</div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field"><label for="cRevBuy">平台买入价 (¥)</label><input class="input num" id="cRevBuy" type="number" min="0" step="0.01" value="182.00" /></div>
+            <div class="field"><label for="cRevRatio">目标折扣 (如 0.72)</label><input class="input num" id="cRevRatio" type="number" min="0.1" max="1.5" step="0.01" value="0.72" /></div>
+          </div>
+          <div class="calc-result" id="cRevResult"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" data-quick-ratio="0.68">6.8折</button>
+            <button class="btn btn-sm" data-quick-ratio="0.70">7.0折</button>
+            <button class="btn btn-sm" data-quick-ratio="0.72">7.2折</button>
+            <button class="btn btn-sm" data-quick-ratio="0.75">7.5折</button>
+            <button class="btn btn-sm" data-quick-ratio="0.78">7.8折</button>
+          </div>
+        </div>
+
+        <div class="calc-card">
+          <div>
+            <div class="panel-title">3. 目标余额预算</div>
+            <div style="font-size:12px;color:var(--text-muted);">规划想攒的 Steam 余额需要准备多少现金</div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field"><label for="cBudTarget">目标净得余额 (¥)</label><input class="input num" id="cBudTarget" type="number" min="0" step="10" value="500" /></div>
+            <div class="field"><label for="cBudRatio">预期折扣 (如 0.72)</label><input class="input num" id="cBudRatio" type="number" min="0.1" max="1.5" step="0.01" value="0.72" /></div>
+          </div>
+          <div class="calc-result" id="cBudResult"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Settings & Backup -->
+    <section id="tab-settings" class="hidden">
+      <div class="settings-grid">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">API 与原生直连设置</div></div>
+          <div class="alert alert-info" id="settingsEnvHint" style="margin-bottom:12px;">
+            检测运行环境中…
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="field">
+              <label for="apiToken">CSQAQ ApiToken（仅存本机）</label>
+              <input class="input num" id="apiToken" type="password" placeholder="填写你的 CSQAQ ApiToken" autocomplete="off" />
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="apiMethod">请求方法</label>
+                <select class="select" id="apiMethod"><option value="POST">POST</option><option value="GET">GET</option></select>
+              </div>
+              <div class="field">
+                <label for="relayBaseUrl">电脑本地中转（仅浏览器版用）</label>
+                <input class="input num" id="relayBaseUrl" type="text" placeholder="http://127.0.0.1:8787" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="apiEndpoint">CSQAQ Endpoint</label>
+              <input class="input num" id="apiEndpoint" type="text" value="https://api.csqaq.com/api/v1/info/get_rank_list" />
+            </div>
+            <div class="field">
+              <label for="apiBody">POST 请求体 JSON</label>
+              <textarea class="textarea" id="apiBody" style="min-height:68px;">{"page_index":1,"page_size":50,"filter":{"排序":"挂刀比例"}}</textarea>
+            </div>
+            <div class="field">
+              <label for="steamProxy">Steam 代理（仅电脑中转版生效）</label>
+              <input class="input num" id="steamProxy" type="text" placeholder="留空直连，如 http://127.0.0.1:7890" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnSaveApi">保存设置</button>
+              <button class="btn btn-emerald" id="btnRestoreDemoMarket">恢复演示行情</button>
+            </div>
+            <div id="apiFetchStatus" class="alert hidden"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">行情粘贴导入 &amp; 账本备份</div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field">
+              <label for="marketPasteInput">粘贴行情 JSON / CSV 导入（CS2 / Dota 2 通用）</label>
+              <textarea class="textarea" id="marketPasteInput" style="min-height:80px;" placeholder="饰品名,BUFF价,悠悠有品价,Steam在售价,Steam求购价,日成交量,游戏(CS2/DOTA2)"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select class="select" id="marketPasteGame" style="width:120px;"><option value="CS2">默认 CS2</option><option value="DOTA2">默认 Dota 2</option></select>
+              <button class="btn btn-emerald btn-sm" id="btnImportMarketPaste">导入行情到看板</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="checkbox-row"><input type="checkbox" id="bkIncludeToken" /> 导出/恢复时包含 CSQAQ ApiToken</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btnDownloadBackup">下载 JSON 备份</button>
+              <button class="btn btn-sm" id="btnCopyBackup">复制备份 JSON</button>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                选择文件恢复
+                <input type="file" id="bkFileInput" accept=".json,application/json" style="display:none;" />
+              </label>
+            </div>
+            <div class="field">
+              <label for="bkText">或粘贴备份 JSON 恢复</label>
+              <textarea class="textarea" id="bkText" style="min-height:72px;" placeholder='{"version":2,"ledger":[...]}'></textarea>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label class="checkbox-row"><input type="checkbox" id="bkOverwriteLedger" checked /> 覆盖现有账本</label>
+              <button class="btn btn-emerald btn-sm" id="btnRestoreFromText">从文本框恢复</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation (Mobile) -->
+  <nav class="bottom-nav" aria-label="底部导航">
+    <button class="bnav-btn active" data-tab="screener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg>
+      <span>选品</span>
+    </button>
+    <button class="bnav-btn" data-tab="ledger">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>账本</span>
+    </button>
+    <button class="bnav-btn" data-tab="calc">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+      <span>速算</span>
+    </button>
+    <button class="bnav-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Add/Edit Order -->
+  <div class="modal-backdrop hidden" id="orderModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="orderModalTitle">记入倒余额账本</div>
+        <button class="btn btn-ghost btn-sm" data-close="orderModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="oId" />
+        <div class="form-grid-3">
+          <div class="field" style="grid-column: span 2 / auto;">
+            <label for="oName">饰品名称</label>
+            <input class="input" id="oName" type="text" placeholder="例如：AK-47 | 燃料喷射 或 剑圣至宝" />
+          </div>
+          <div class="field">
+            <label for="oGame">游戏</label>
+            <select class="select" id="oGame"><option value="CS2">CS2</option><option value="DOTA2">Dota 2</option></select>
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label for="oPlatform">平台</label><select class="select" id="oPlatform"><option value="BUFF">网易 BUFF</option><option value="YYYP">悠悠有品</option></select></div>
+          <div class="field"><label for="oBuyPrice">买入单价 (¥)</label><input class="input num" id="oBuyPrice" type="number" min="0" step="0.01" /></div>
+          <div class="field"><label for="oQty">数量</label><input class="input num" id="oQty" type="number" min="1" step="1" value="1" /></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label for="oSteamPrice">Steam 单价 (¥)</label><input class="input num" id="oSteamPrice" type="number" min="0" step="0.01" /></div>
+          <div class="field"><label for="oCooldownDays">冷却天数</label><input class="input num" id="oCooldownDays" type="number" min="0" max="30" step="1" value="7" /></div>
+          <div class="field"><label for="oStatus">状态</label><select class="select" id="oStatus"><option value="cooldown">冷却中</option><option value="ready">可上架</option><option value="listed">已上架</option><option value="sold">已售出</option></select></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label for="oBuyTime">买入时间</label><input class="input num" id="oBuyTime" type="datetime-local" /></div>
+          <div class="field"><label for="oNote">备注</label><input class="input" id="oNote" type="text" placeholder="可选" /></div>
+        </div>
+        <div class="alert alert-info" id="oPreviewBox">填写价格后自动预览税后净得与实际折扣</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="orderModal">取消</button>
+        <button class="btn btn-primary" id="btnSaveOrder">保存订单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Mark Sold -->
+  <div class="modal-backdrop hidden" id="soldModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-title">确认已售出</div>
+        <button class="btn btn-ghost btn-sm" data-close="soldModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="soldOrderId" />
+        <div id="soldItemName" style="font-weight:600;"></div>
+        <div class="field"><label for="soldActualPrice">Steam 实际成交单价 (¥)</label><input class="input num" id="soldActualPrice" type="number" min="0" step="0.01" /></div>
+        <div class="alert alert-info" id="soldPreview"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="soldModal">取消</button>
+        <button class="btn btn-emerald" id="btnConfirmSold">确认售出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Batch Paste -->
+  <div class="modal-backdrop hidden" id="pasteModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">批量粘贴导入订单（自动识别 CS2 / Dota 2）</div>
+        <button class="btn btn-ghost btn-sm" data-close="pasteModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">支持 CSV（<code>饰品名,平台,买入价,Steam价,时间,数量</code>）及 BUFF / 悠悠有品网页复制文本。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select class="select" id="pasteDefaultPlatform" style="width:120px;"><option value="BUFF">默认 BUFF</option><option value="YYYP">默认有品</option></select>
+          <select class="select" id="pasteDefaultGame" style="width:110px;"><option value="CS2">默认 CS2</option><option value="DOTA2">默认 Dota 2</option></select>
+          <button class="btn btn-sm" id="btnFillPasteSample">填入示例</button>
+        </div>
+        <textarea class="textarea" id="pasteInput" style="min-height:120px;" placeholder="粘贴订单行..."></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <button class="btn btn-primary btn-sm" id="btnParsePaste">解析预览</button>
+          <span id="pasteSummary" style="font-size:12px;color:var(--text-muted);">等待解析</span>
+        </div>
+        <div class="table-wrap hidden" id="pastePreviewWrap" style="max-height:220px;overflow-y:auto;">
+          <table style="min-width:700px;">
+            <thead><tr><th>饰品名</th><th>游戏</th><th>平台</th><th>买入价</th><th>数量</th><th>Steam价</th><th>删</th></tr></thead>
+            <tbody id="pastePreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="pasteModal">取消</button>
+        <button class="btn btn-emerald" id="btnConfirmPasteImport" disabled>确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    "use strict";
+
+    /* ========================
+     * 1. Constants & 25 Demo Items (15 CS2 + 10 Dota 2)
+     * ======================== */
+    const STORAGE_KEYS = {
+      LEDGER: "steam_guadao_ledger_v1",
+      API: "steam_guadao_api_v1",
+      MARKET_CACHE: "steam_guadao_market_v2"
+    };
+
+    const DOTA_KEYWORDS_RE = /dota|至宝|不朽|珍藏|龙爪|弯钩|神钩|魔导师|奇艺|永世之权|千劫神屠|噬魔之王|雷霆神盔|无双诡魅|剑心之遗|群星之赌|bladeform|manifold paradox|demon eater|abscession|magus cypher|tempest helm|flockheart|dragonclaw|mace of aeons|dark artistry/i;
+
+    const DEMO_MARKET_ITEMS = [
+      // CS2 (15)
+      { id: "cs1", game: "CS2", marketHashName: "AK-47 | Fuel Injector (Minimal Wear)", name: "AK-47 | 燃料喷射 (略有磨损)", buffPrice: 1280.00, yyypPrice: 1265.00, steamSellPrice: 2050.00, steamBuyPrice: 1920.00, dailyVolume: 48, updatedAt: "演示" },
+      { id: "cs2", game: "CS2", marketHashName: "AWP | Asiimov (Field-Tested)", name: "AWP | 二西莫夫 (久经沙场)", buffPrice: 590.00, yyypPrice: 582.00, steamSellPrice: 928.00, steamBuyPrice: 885.00, dailyVolume: 215, updatedAt: "演示" },
+      { id: "cs3", game: "CS2", marketHashName: "M4A1-S | Printstream (Minimal Wear)", name: "M4A1 消音型 | 印花集 (略有磨损)", buffPrice: 1490.00, yyypPrice: 1505.00, steamSellPrice: 2360.00, steamBuyPrice: 2210.00, dailyVolume: 76, updatedAt: "演示" },
+      { id: "cs4", game: "CS2", marketHashName: "AK-47 | Bloodsport (Factory New)", name: "AK-47 | 血腥运动 (崭新出厂)", buffPrice: 658.00, yyypPrice: 665.00, steamSellPrice: 1030.00, steamBuyPrice: 980.00, dailyVolume: 142, updatedAt: "演示" },
+      { id: "cs5", game: "CS2", marketHashName: "USP-S | Kill Confirmed (Field-Tested)", name: "USP 消音版 | 枪响人亡 (久经沙场)", buffPrice: 256.00, yyypPrice: 252.00, steamSellPrice: 405.00, steamBuyPrice: 382.00, dailyVolume: 185, updatedAt: "演示" },
+      { id: "cs6", game: "CS2", marketHashName: "Desert Eagle | Printstream (Field-Tested)", name: "沙漠之鹰 | 印花集 (久经沙场)", buffPrice: 238.00, yyypPrice: 242.00, steamSellPrice: 379.00, steamBuyPrice: 360.00, dailyVolume: 310, updatedAt: "演示" },
+      { id: "cs7", game: "CS2", marketHashName: "AK-47 | Point Disarray (Field-Tested)", name: "AK-47 | 混沌点阵 (久经沙场)", buffPrice: 86.50, yyypPrice: 84.80, steamSellPrice: 136.00, steamBuyPrice: 129.00, dailyVolume: 420, updatedAt: "演示" },
+      { id: "cs8", game: "CS2", marketHashName: "Glock-18 | Water Elemental (Factory New)", name: "格洛克 18 型 | 水灵 (崭新出厂)", buffPrice: 54.00, yyypPrice: 55.20, steamSellPrice: 87.50, steamBuyPrice: 82.00, dailyVolume: 510, updatedAt: "演示" },
+      { id: "cs9", game: "CS2", marketHashName: "AWP | Wildfire (Field-Tested)", name: "AWP | 野火 (久经沙场)", buffPrice: 312.00, yyypPrice: 308.00, steamSellPrice: 492.00, steamBuyPrice: 465.00, dailyVolume: 128, updatedAt: "演示" },
+      { id: "cs10", game: "CS2", marketHashName: "M4A1-S | Nightmare (Field-Tested)", name: "M4A1 消音型 | 梦魇 (久经沙场)", buffPrice: 68.00, yyypPrice: 69.00, steamSellPrice: 109.50, steamBuyPrice: 104.00, dailyVolume: 490, updatedAt: "演示" },
+      { id: "cs11", game: "CS2", marketHashName: "AK-47 | Ice Coaled (Minimal Wear)", name: "AK-47 | 可燃冰 (略有磨损)", buffPrice: 33.80, yyypPrice: 32.90, steamSellPrice: 53.20, steamBuyPrice: 50.80, dailyVolume: 960, updatedAt: "演示" },
+      { id: "cs12", game: "CS2", marketHashName: "AWP | Worm God (Factory New)", name: "AWP | 蠕虫之神 (崭新出厂)", buffPrice: 28.50, yyypPrice: 29.10, steamSellPrice: 45.00, steamBuyPrice: 42.60, dailyVolume: 640, updatedAt: "演示" },
+      { id: "cs13", game: "CS2", marketHashName: "Revolution Case", name: "变革武器箱", buffPrice: 2.38, yyypPrice: 2.35, steamSellPrice: 3.68, steamBuyPrice: 3.55, dailyVolume: 28500, updatedAt: "演示" },
+      { id: "cs14", game: "CS2", marketHashName: "★ Hand Wraps | Cobalt Skulls (Field-Tested)", name: "★ 裹手（★） | 钴蓝骷髅 (久经沙场)", buffPrice: 1960.00, yyypPrice: 1945.00, steamSellPrice: 3120.00, steamBuyPrice: 2890.00, dailyVolume: 19, updatedAt: "演示" },
+      { id: "cs15", game: "CS2", marketHashName: "★ Flip Knife | Tiger Tooth (Factory New)", name: "★ 折叠刀（★） | 虎牙 (崭新出厂)", buffPrice: 1840.00, yyypPrice: 1865.00, steamSellPrice: 2880.00, steamBuyPrice: 2710.00, dailyVolume: 22, updatedAt: "演示" },
+      // Dota 2 (10)
+      { id: "d2_1", game: "DOTA2", marketHashName: "Bladeform Legacy", name: "剑心之遗（剑圣至宝）", buffPrice: 129.00, yyypPrice: 127.50, steamSellPrice: 205.00, steamBuyPrice: 192.00, dailyVolume: 165, updatedAt: "演示" },
+      { id: "d2_2", game: "DOTA2", marketHashName: "Manifold Paradox", name: "无双诡魅（幻刺至宝）", buffPrice: 138.00, yyypPrice: 136.00, steamSellPrice: 218.00, steamBuyPrice: 204.00, dailyVolume: 148, updatedAt: "演示" },
+      { id: "d2_3", game: "DOTA2", marketHashName: "Demon Eater", name: "噬魔之王（影魔至宝）", buffPrice: 108.00, yyypPrice: 105.50, steamSellPrice: 171.00, steamBuyPrice: 160.00, dailyVolume: 210, updatedAt: "演示" },
+      { id: "d2_4", game: "DOTA2", marketHashName: "Feast of Abscession", name: "千劫神屠（帕吉至宝）", buffPrice: 142.00, yyypPrice: 140.00, steamSellPrice: 224.00, steamBuyPrice: 211.00, dailyVolume: 190, updatedAt: "演示" },
+      { id: "d2_5", game: "DOTA2", marketHashName: "The Magus Cypher", name: "魔导师密钥（拉比克至宝）", buffPrice: 134.00, yyypPrice: 135.50, steamSellPrice: 212.00, steamBuyPrice: 198.00, dailyVolume: 112, updatedAt: "演示" },
+      { id: "d2_6", game: "DOTA2", marketHashName: "Tempest Helm of the Thundergod", name: "雷霆神盔（宙斯至宝）", buffPrice: 116.00, yyypPrice: 114.00, steamSellPrice: 184.00, steamBuyPrice: 172.00, dailyVolume: 135, updatedAt: "演示" },
+      { id: "d2_7", game: "DOTA2", marketHashName: "Flockheart's Gamble", name: "群星之赌（蓝胖至宝）", buffPrice: 152.00, yyypPrice: 149.00, steamSellPrice: 238.00, steamBuyPrice: 224.00, dailyVolume: 95, updatedAt: "演示" },
+      { id: "d2_8", game: "DOTA2", marketHashName: "Dragonclaw Hook", name: "龙爪弯钩（帕吉不朽）", buffPrice: 1420.00, yyypPrice: 1405.00, steamSellPrice: 2260.00, steamBuyPrice: 2110.00, dailyVolume: 38, updatedAt: "演示" },
+      { id: "d2_9", game: "DOTA2", marketHashName: "Mace of Aeons", name: "永世之权（虚空不朽）", buffPrice: 1890.00, yyypPrice: 1915.00, steamSellPrice: 2980.00, steamBuyPrice: 2810.00, dailyVolume: 14, updatedAt: "演示" },
+      { id: "d2_10", game: "DOTA2", marketHashName: "Dark Artistry Cape", name: "暗黑奇艺披风（卡尔不朽）", buffPrice: 920.00, yyypPrice: 908.00, steamSellPrice: 1450.00, steamBuyPrice: 1365.00, dailyVolume: 29, updatedAt: "演示" }
+    ];
+
+    const DEFAULT_API_CONFIG = {
+      token: "",
+      endpoint: "https://api.csqaq.com/api/v1/info/get_rank_list",
+      method: "POST",
+      body: '{"page_index":1,"page_size":50,"filter":{"排序":"挂刀比例"}}',
+      relayBaseUrl: "http://127.0.0.1:8787",
+      steamProxy: ""
+    };
+
+    /* ========================
+     * 2. Exact Steam Fee Math (Integer Cents)
+     * ======================== */
+    function calcBuyerCentsFromNetCents(netCents) {
+      const n = Math.max(0, Math.floor(netCents));
+      if (n <= 0) return { netCents: 0, steamFeeCents: 0, gameFeeCents: 0, totalFeeCents: 0, buyerPaysCents: 0 };
+      const steamFeeCents = Math.max(1, Math.floor(n * 0.05));
+      const gameFeeCents = Math.max(1, Math.floor(n * 0.10));
+      const totalFeeCents = steamFeeCents + gameFeeCents;
+      return { netCents: n, steamFeeCents, gameFeeCents, totalFeeCents, buyerPaysCents: n + totalFeeCents };
+    }
+
+    function calcSteamNetFromBuyerPays(buyerPays) {
+      const buyerPaysCents = Math.max(0, Math.round((Number(buyerPays) || 0) * 100));
+      if (buyerPaysCents < 3) {
+        return { buyerPays: buyerPaysCents / 100, net: 0, steamFee: 0, gameFee: 0, totalFee: buyerPaysCents / 100, remainderCents: 0, buyerPaysCents, netCents: 0, steamFeeCents: 0, gameFeeCents: 0, totalFeeCents: buyerPaysCents };
+      }
+      let lo = 1, hi = buyerPaysCents - 2, best = calcBuyerCentsFromNetCents(1);
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const cand = calcBuyerCentsFromNetCents(mid);
+        if (cand.buyerPaysCents <= buyerPaysCents) { best = cand; lo = mid + 1; } else { hi = mid - 1; }
+      }
+      const remainderCents = buyerPaysCents - best.buyerPaysCents;
+      const totalFeeCents = buyerPaysCents - best.netCents;
+      return { buyerPays: buyerPaysCents / 100, net: best.netCents / 100, steamFee: best.steamFeeCents / 100, gameFee: best.gameFeeCents / 100, totalFee: totalFeeCents / 100, remainderCents, buyerPaysCents, netCents: best.netCents, steamFeeCents: best.steamFeeCents, gameFeeCents: best.gameFeeCents, totalFeeCents };
+    }
+
+    function calcBuyerPaysFromNet(net) {
+      const res = calcBuyerCentsFromNetCents(Math.max(0, Math.round((Number(net) || 0) * 100)));
+      return { net: res.netCents / 100, steamFee: res.steamFeeCents / 100, gameFee: res.gameFeeCents / 100, totalFee: res.totalFeeCents / 100, buyerPays: res.buyerPaysCents / 100, netCents: res.netCents, steamFeeCents: res.steamFeeCents, gameFeeCents: res.gameFeeCents, totalFeeCents: res.totalFeeCents, buyerPaysCents: res.buyerPaysCents };
+    }
+
+    function calcDiscountRatio(buyPrice, steamBuyerPays) {
+      const b = Number(buyPrice) || 0;
+      const { net } = calcSteamNetFromBuyerPays(steamBuyerPays);
+      return (b <= 0 || net <= 0) ? { ratio: null, net } : { ratio: b / net, net };
+    }
+
+    /* ========================
+     * 3. Helpers & Capacitor Native Detection
+     * ======================== */
+    const isNativeAndroid = () => Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+    const fmtMoney = (n) => "¥" + (Number(n) || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtRatio = (r) => (r && isFinite(r) ? r.toFixed(3) : "—");
+    const fmtZhe = (r) => (r && isFinite(r) ? (r * 10).toFixed(2) + " 折" : "—");
+    const escHtml = (str) => String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const uid = () => "o_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    const getAppId = (game) => (game === "DOTA2" ? 570 : 730);
+    const normalizeGame = (g, fallback = "CS2") => (/dota|570/i.test(String(g || "")) ? "DOTA2" : (/cs|730/i.test(String(g || "")) ? "CS2" : fallback));
+    const detectGameFromText = (txt, fallback = "CS2") => (DOTA_KEYWORDS_RE.test(String(txt || "")) ? "DOTA2" : fallback);
+    const gameBadge = (game) => game === "DOTA2"
+      ? '<span class="badge badge-dota" style="padding:0 5px;font-size:10px;">Dota 2</span>'
+      : '<span class="badge badge-cs2" style="padding:0 5px;font-size:10px;">CS2</span>';
+    const ratioClass = (r) => (!r || !isFinite(r)) ? "ratio-high" : (r <= 0.72 ? "ratio-good" : (r <= 0.78 ? "ratio-mid" : "ratio-high"));
+
+    function getExternalUrls(item) {
+      const appid = getAppId(item.game);
+      const buffGame = item.game === "DOTA2" ? "dota2" : "csgo";
+      return {
+        steam: item.marketHashName
+          ? `https://steamcommunity.com/market/listings/${appid}/${encodeURIComponent(item.marketHashName)}`
+          : `https://steamcommunity.com/market/search?appid=${appid}&q=${encodeURIComponent(item.name)}`,
+        buff: `https://buff.163.com/market/${buffGame}#tab=selling&page_num=1&search=${encodeURIComponent(item.name)}`,
+        yyyp: `https://www.youpin898.com/market/goods-list?listType=10&gameId=${appid}&keyword=${encodeURIComponent(item.name)}`
+      };
+    }
+
+    function toLocalInputValue(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (isNaN(d.getTime())) return toLocalInputValue();
+      const pad = (x) => String(x).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatShortTime(ms) {
+      if (ms <= 0) return "已解冻";
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return `${d}天${h}时${m}分`;
+      if (h > 0) return `${h}时${m}分`;
+      return `${m}分${s}秒`;
+    }
+
+    function toast(msg, type = "") {
+      const c = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast " + type;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 3200);
+    }
+
+    async function copyText(text, okMsg = "已复制") {
+      try {
+        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); }
+        else {
+          const ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+        }
+        toast(okMsg, "ok");
+      } catch { toast("复制失败", "err"); }
+    }
+
+    function parseSteamPriceStr(str) {
+      if (!str) return null;
+      const n = parseFloat(String(str).replace(/[^0-9.,]/g, "").replace(/,/g, ""));
+      return isFinite(n) && n > 0 ? n : null;
+    }
+
+    function parseSteamVolumeStr(str) {
+      if (!str) return 0;
+      const n = parseInt(String(str).replace(/[^0-9]/g, ""), 10);
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+
+    /* ========================
+     * 4. State & Network Mode
+     * ======================== */
+    let marketItems = [];
+    let marketSourceLabel = "演示数据 (25 件)";
+    let marketIsLive = false;
+    let ledger = [];
+    let apiConfig = { ...DEFAULT_API_CONFIG };
+    let currentGameFilter = "ALL";
+    let nativeMode = false;
+    let relayOnline = false;
+    let activeRelayBase = "";
+    let lastCsqaqAt = 0;
+    let lastSteamAt = 0;
+    let steamRefreshRunning = false;
+    let steamRefreshCancel = false;
+    let autoRefreshSec = 0;
+    let autoRefreshRemaining = 0;
+    let pasteParsedRows = [];
+
+    function seedExampleLedger() {
+      const now = Date.now();
+      return [
+        { id: "example_1", game: "CS2", name: "AWP | 二西莫夫 (久经沙场)", platform: "YYYP", buyPrice: 582.00, qty: 1, buyTime: new Date(now - 3 * 86400000).toISOString(), cooldownDays: 7, steamPrice: 928.00, status: "cooldown", note: "示例记录" },
+        { id: "example_2", game: "DOTA2", name: "剑心之遗（剑圣至宝）", platform: "BUFF", buyPrice: 129.00, qty: 1, buyTime: new Date(now - 9 * 86400000).toISOString(), cooldownDays: 7, steamPrice: 205.00, status: "sold", note: "示例 Dota 2" }
+      ];
+    }
+
+    function loadState() {
+      try { const r = localStorage.getItem(STORAGE_KEYS.API); if (r) apiConfig = { ...DEFAULT_API_CONFIG, ...JSON.parse(r) }; } catch {}
+      try {
+        const r = localStorage.getItem(STORAGE_KEYS.LEDGER);
+        if (r !== null) {
+          const parsed = JSON.parse(r);
+          ledger = Array.isArray(parsed) ? parsed.map((o) => ({ ...o, game: o && o.game ? normalizeGame(o.game, "CS2") : detectGameFromText(o && o.name, "CS2") })) : [];
+        } else { ledger = seedExampleLedger(); saveLedger(); }
+      } catch { ledger = []; }
+      try {
+        const r = localStorage.getItem(STORAGE_KEYS.MARKET_CACHE);
+        if (r) {
+          const cached = JSON.parse(r);
+          if (Array.isArray(cached.items) && cached.items.length > 0) {
+            marketItems = cached.items;
+            marketSourceLabel = cached.label || "缓存行情";
+            marketIsLive = Boolean(cached.isLive);
+            return;
+          }
+        }
+      } catch {}
+      marketItems = DEMO_MARKET_ITEMS.map((x) => ({ ...x }));
+    }
+
+    function saveLedger() { localStorage.setItem(STORAGE_KEYS.LEDGER, JSON.stringify(ledger)); }
+    function saveApiConfig() { localStorage.setItem(STORAGE_KEYS.API, JSON.stringify(apiConfig)); }
+    function saveMarketCache() { localStorage.setItem(STORAGE_KEYS.MARKET_CACHE, JSON.stringify({ items: marketItems, label: marketSourceLabel, isLive: marketIsLive })); }
+
+    async function detectNetworkMode(silent = true) {
+      const pill = document.getElementById("netModePill");
+      const txt = document.getElementById("netModeText");
+      const hint = document.getElementById("settingsEnvHint");
+
+      if (isNativeAndroid()) {
+        nativeMode = true;
+        relayOnline = false;
+        pill.className = "status-pill live";
+        txt.textContent = "安卓原生直连已就绪";
+        hint.className = "alert alert-ok";
+        hint.textContent = "当前运行于安卓 App 原生容器（CapacitorHttp 已启用）：可直接无跨域请求 CSQAQ 与 Steam 市场实时价，无需连接电脑。";
+        return true;
+      }
+
+      const base = (window.location && (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") && /^https?:$/.test(window.location.protocol))
+        ? window.location.origin
+        : ((apiConfig.relayBaseUrl || "http://127.0.0.1:8787").trim().replace(/\/+$/, ""));
+
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2000);
+        const resp = await fetch(base + "/api/health", { signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.ok) {
+            relayOnline = true;
+            activeRelayBase = base;
+            pill.className = "status-pill live";
+            txt.textContent = "本地实时服务已连接";
+            hint.className = "alert alert-ok";
+            hint.textContent = `当前通过电脑本地实时中转服务连接（${base}），支持 CSQAQ 与 Steam 市场实时刷新。`;
+            if (!silent) toast("本地实时服务已连接", "ok");
+            return true;
+          }
+        }
+      } catch {}
+
+      relayOnline = false;
+      activeRelayBase = "";
+      pill.className = "status-pill demo";
+      txt.textContent = "离线预览模式";
+      hint.className = "alert alert-warn";
+      hint.textContent = "当前为普通浏览器离线模式：打包为安卓 APK 后会自动切换为「安卓原生直连已就绪」免跨域请求；电脑上使用可启动 local-server.js。";
+      if (!silent) toast("当前为离线预览模式，打包成 APK 后自动直连", "warn");
+      return false;
+    }
+
+    async function nativeHttpRequest({ url, method = "GET", headers = {}, body = undefined }) {
+      const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+      if (capHttp && typeof capHttp.request === "function") {
+        const res = await capHttp.request({
+          url,
+          method,
+          headers,
+          data: method === "POST" ? (typeof body === "string" ? JSON.parse(body || "{}") : body) : undefined
+        });
+        return {
+          ok: res.status >= 200 && res.status < 300,
+          status: res.status,
+          data: typeof res.data === "string" ? (() => { try { return JSON.parse(res.data); } catch { return null; } })() : res.data
+        };
+      }
+      const resp = await fetch(url, { method, headers, body: method === "POST" ? body : undefined });
+      const data = await resp.json().catch(() => null);
+      return { ok: resp.ok, status: resp.status, data };
+    }
+
+    /* ========================
+     * 5. Parsers
+     * ======================== */
+    function toPositiveNum(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const n = parseFloat(String(v).replace(/[¥￥,\s]/g, ""));
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function extractRowsFromApiPayload(payload) {
+      if (!payload) return [];
+      if (Array.isArray(payload)) return payload;
+      if (payload.data) {
+        if (Array.isArray(payload.data)) return payload.data;
+        for (const k of ["data", "list", "items", "records"]) {
+          if (Array.isArray(payload.data[k])) return payload.data[k];
+        }
+      }
+      return Array.isArray(payload.list) ? payload.list : (Array.isArray(payload.items) ? payload.items : []);
+    }
+
+    function normalizeMarketItem(raw, idx, defaultGame = "CS2") {
+      if (!raw || typeof raw !== "object") return null;
+      const name = String(raw.name || raw.market_hash_name || raw.goods_name || raw.short_name || "").trim();
+      if (!name) return null;
+      const marketHashName = String(raw.market_hash_name || raw.hash_name || "").trim();
+      const game = raw.game || raw.appid ? normalizeGame(raw.game || raw.appid, defaultGame) : detectGameFromText(name + " " + marketHashName, defaultGame);
+      const buffPrice = toPositiveNum(raw.buff_sell_price ?? raw.buff_price ?? raw.buffPrice ?? raw.buff_min_price);
+      const yyypPrice = toPositiveNum(raw.yyyp_sell_price ?? raw.yyyp_price ?? raw.yyypPrice ?? raw.uuyp_sell_price ?? raw.yyyp_min_price);
+      const steamSellPrice = toPositiveNum(raw.steam_sell_price ?? raw.steam_price ?? raw.steamSellPrice ?? raw.steam_min_sell_price);
+      const steamBuyPrice = toPositiveNum(raw.steam_buy_price ?? raw.steam_buy_order_price ?? raw.steamBuyPrice);
+      const dailyVolume = Math.round(toPositiveNum(raw.steam_turnover_number ?? raw.steam_volume ?? raw.dailyVolume ?? raw.volume ?? 0));
+      if ((buffPrice <= 0 && yyypPrice <= 0) || (steamSellPrice <= 0 && steamBuyPrice <= 0)) return null;
+      return {
+        id: String(raw.id ?? raw.good_id ?? "m_" + idx + "_" + Date.now()),
+        game, marketHashName, name, buffPrice, yyypPrice,
+        steamSellPrice: steamSellPrice || steamBuyPrice,
+        steamBuyPrice: steamBuyPrice || steamSellPrice,
+        dailyVolume,
+        updatedAt: new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
+      };
+    }
+
+    function parseMarketPasteText(text, defaultGame = "CS2") {
+      const t = String(text || "").trim();
+      if (!t) return [];
+      if (t.startsWith("{") || t.startsWith("[")) {
+        return extractRowsFromApiPayload(JSON.parse(t)).map((r, i) => normalizeMarketItem(r, i, defaultGame)).filter(Boolean);
+      }
+      const out = [];
+      t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, idx) => {
+        const p = line.includes("\t") ? line.split("\t") : line.split(",");
+        if (p.length < 4) return;
+        const name = p[0].replace(/^["']|["']$/g, "").trim();
+        if (!name || (/饰品|名称|name/i.test(name) && toPositiveNum(p[1]) <= 0)) return;
+        const buffPrice = toPositiveNum(p[1]), yyypPrice = toPositiveNum(p[2]), steamSellPrice = toPositiveNum(p[3]);
+        const steamBuyPrice = p[4] !== undefined ? toPositiveNum(p[4]) : steamSellPrice;
+        const dailyVolume = p[5] !== undefined ? Math.round(toPositiveNum(p[5])) : 0;
+        const game = p[6] && p[6].trim() ? normalizeGame(p[6].trim(), defaultGame) : detectGameFromText(name, defaultGame);
+        const marketHashName = p[7] ? p[7].replace(/^["']|["']$/g, "").trim() : "";
+        if ((buffPrice > 0 || yyypPrice > 0) && (steamSellPrice > 0 || steamBuyPrice > 0)) {
+          out.push({ id: "csv_" + idx + "_" + Date.now(), game, marketHashName, name, buffPrice, yyypPrice, steamSellPrice: steamSellPrice || steamBuyPrice, steamBuyPrice: steamBuyPrice || steamSellPrice, dailyVolume, updatedAt: new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false }) });
+        }
+      });
+      return out;
+    }
+
+    function parseFlexibleDate(str) {
+      if (!str) return new Date();
+      const d = new Date(String(str).trim().replace(/\./g, "-").replace(/\//g, "-").replace(" ", "T"));
+      return isNaN(d.getTime()) ? new Date() : d;
+    }
+
+    function parseSmartOrderPaste(text, defaultPlatform = "BUFF", defaultGame = "CS2") {
+      const results = [];
+      for (const line of String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+        const sep = line.includes("\t") ? "\t" : (line.includes(",") ? "," : null);
+        if (sep) {
+          const cols = line.split(sep).map((c) => c.trim().replace(/^["']|["']$/g, ""));
+          if (cols.length >= 3 && !/^(饰品|名称|item|name)$/i.test(cols[0])) {
+            let platform = defaultPlatform, pi = 1;
+            if (/buff|网易/i.test(cols[1])) { platform = "BUFF"; pi = 2; }
+            else if (/yyyp|uuyp|悠悠|有品/i.test(cols[1])) { platform = "YYYP"; pi = 2; }
+            const buyPrice = toPositiveNum(cols[pi]);
+            if (buyPrice > 0) {
+              const dt = parseFlexibleDate(cols[pi + 2] || "");
+              results.push({ name: cols[0], game: detectGameFromText(line, defaultGame), platform, buyPrice, qty: Math.max(1, Math.round(toPositiveNum(cols[pi + 3]) || 1)), steamPrice: toPositiveNum(cols[pi + 1]), buyTime: dt.toISOString(), cooldownDays: 7, status: Date.now() >= dt.getTime() + 7 * 86400000 ? "ready" : "cooldown", note: "批量导入" });
+              continue;
+            }
+          }
+        }
+        let w = line;
+        const game = detectGameFromText(w, defaultGame);
+        w = w.replace(/\bdota\s*2\b|\bcs\s*2\b|\bcsgo\b/gi, " ");
+        let platform = defaultPlatform;
+        if (/buff|网易/i.test(w)) { platform = "BUFF"; w = w.replace(/网易\s*buff|buff/gi, " "); }
+        else if (/yyyp|uuyp|悠悠有品|悠悠|有品/i.test(w)) { platform = "YYYP"; w = w.replace(/悠悠有品|悠悠|有品|yyyp|uuyp/gi, " "); }
+        let dt = new Date();
+        const dm = w.match(/\b(20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?)\b/);
+        if (dm) { dt = parseFlexibleDate(dm[1]); w = w.replace(dm[0], " "); }
+        const prices = [];
+        const pr = /[¥￥]\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/g;
+        let m;
+        while ((m = pr.exec(w)) !== null) prices.push(parseFloat(m[1].replace(/,/g, "")));
+        w = w.replace(pr, " ");
+        if (prices.length === 0) {
+          const nm = w.match(/(\d+(?:\.\d{1,2}))\s*$/);
+          if (nm) { prices.push(parseFloat(nm[1])); w = w.slice(0, nm.index).trim(); }
+        }
+        const name = w.replace(/交易成功|已完成|出售|购买|求购|实付/g, " ").replace(/\s+/g, " ").replace(/^[-–—|,\s]+|[-–—|,\s]+$/g, "").trim();
+        if (name && prices[0] > 0) {
+          results.push({ name, game, platform, buyPrice: prices[0], qty: 1, steamPrice: prices[1] || 0, buyTime: dt.toISOString(), cooldownDays: 7, status: Date.now() >= dt.getTime() + 7 * 86400000 ? "ready" : "cooldown", note: "批量导入" });
+        }
+      }
+      return results;
+    }
+
+    /* ========================
+     * 6. Rendering
+     * ======================== */
+    function getOrderTiming(o, nowMs = Date.now()) {
+      const buyMs = new Date(o.buyTime).getTime();
+      const cdDays = Number(o.cooldownDays ?? 7);
+      const unlockMs = buyMs + cdDays * 86400000;
+      const remainMs = Math.max(0, unlockMs - nowMs);
+      const progress = Math.min(100, Math.max(0, ((nowMs - buyMs) / Math.max(1, cdDays * 86400000)) * 100));
+      return { buyMs, unlockMs, remainMs, progress, effectiveStatus: (o.status === "cooldown" && remainMs <= 0) ? "ready" : o.status };
+    }
+
+    function renderKpis() {
+      const nowMs = Date.now();
+      let totalCost = 0, buffCost = 0, yyypCost = 0, totalNet = 0, costWithSteam = 0, cooling = 0, ready = 0, sold = 0, nearest = Infinity;
+      for (const o of ledger) {
+        const qty = Math.max(1, Number(o.qty) || 1);
+        const cost = (Number(o.buyPrice) || 0) * qty;
+        totalCost += cost;
+        if (o.platform === "BUFF") buffCost += cost; else yyypCost += cost;
+        if (Number(o.steamPrice) > 0) { totalNet += calcSteamNetFromBuyerPays(o.steamPrice).net * qty; costWithSteam += cost; }
+        const t = getOrderTiming(o, nowMs);
+        if (t.effectiveStatus === "cooldown") { cooling += qty; nearest = Math.min(nearest, t.remainMs); }
+        else if (t.effectiveStatus === "ready") ready += qty;
+        else if (t.effectiveStatus === "sold") sold += qty;
+      }
+      const avgRatio = totalNet > 0 ? costWithSteam / totalNet : null;
+      document.getElementById("kpiOrderCount").textContent = `${ledger.length} 单`;
+      document.getElementById("badgeLedgerCount").textContent = String(ledger.length);
+      document.getElementById("kpiTotalCost").textContent = fmtMoney(totalCost);
+      document.getElementById("kpiPlatformSplit").textContent = `BUFF ${fmtMoney(buffCost)} · 有品 ${fmtMoney(yyypCost)}`;
+      document.getElementById("kpiTotalNet").textContent = fmtMoney(totalNet);
+      const save = totalNet - costWithSteam;
+      document.getElementById("kpiSavings").textContent = costWithSteam > 0 ? `${save >= 0 ? "节省" : "亏"} ${fmtMoney(Math.abs(save))}` : "填入 Steam 价核算";
+      document.getElementById("kpiAvgRatio").textContent = avgRatio ? `${fmtZhe(avgRatio)}` : "—";
+      document.getElementById("kpiPer100").textContent = avgRatio ? `每¥100余额 ${fmtMoney(avgRatio * 100)}` : "每¥100余额 —";
+      const b = document.getElementById("kpiDiscountBadge");
+      b.className = "badge " + (avgRatio ? (avgRatio <= 0.72 ? "badge-emerald" : avgRatio <= 0.78 ? "badge-amber" : "badge-rose") : "badge-muted");
+      b.textContent = avgRatio ? (avgRatio <= 0.72 ? "极佳" : avgRatio <= 0.78 ? "良好" : "偏高") : "暂无";
+      document.getElementById("kpiSoldCount").textContent = `已售 ${sold}`;
+      document.getElementById("kpiCooldownStats").textContent = `${cooling} / ${ready}`;
+      document.getElementById("kpiNextUnlock").textContent = cooling > 0 && isFinite(nearest) ? `最近解冻 ${formatShortTime(nearest)}` : (ready > 0 ? "有饰品可上架" : "暂无冷却中");
+    }
+
+    function getScreenerRows() {
+      const kw = document.getElementById("fKeyword").value.trim().toLowerCase();
+      const pf = document.getElementById("fPlatform").value;
+      const sm = document.getElementById("fSteamMode").value;
+      const maxP = parseFloat(document.getElementById("fMaxPrice").value);
+      const maxR = parseFloat(document.getElementById("fMaxRatio").value);
+      const sortMode = document.getElementById("fSort").value;
+      const rows = [];
+      for (const it of marketItems) {
+        if (currentGameFilter !== "ALL" && it.game !== currentGameFilter) continue;
+        if (kw && !it.name.toLowerCase().includes(kw) && !(it.marketHashName || "").toLowerCase().includes(kw)) continue;
+        let buyPrice = 0, buyPlatform = "BUFF";
+        if (pf === "BUFF") { buyPrice = it.buffPrice; buyPlatform = "BUFF"; }
+        else if (pf === "YYYP") { buyPrice = it.yyypPrice; buyPlatform = "YYYP"; }
+        else if (it.buffPrice > 0 && it.yyypPrice > 0) {
+          if (it.yyypPrice < it.buffPrice) { buyPrice = it.yyypPrice; buyPlatform = "YYYP"; } else { buyPrice = it.buffPrice; buyPlatform = "BUFF"; }
+        } else { buyPrice = it.buffPrice || it.yyypPrice; buyPlatform = it.buffPrice > 0 ? "BUFF" : "YYYP"; }
+        if (buyPrice <= 0) continue;
+        const steamRef = sm === "BUY" ? (it.steamBuyPrice || it.steamSellPrice) : (it.steamSellPrice || it.steamBuyPrice);
+        if (steamRef <= 0) continue;
+        const { ratio, net } = calcDiscountRatio(buyPrice, steamRef);
+        if (!isNaN(maxP) && buyPrice > maxP) continue;
+        if (!isNaN(maxR) && (!ratio || ratio > maxR)) continue;
+        rows.push({ ...it, buyPrice, buyPlatform, steamRef, steamNet: net, ratio: ratio ?? 99, save: net - buyPrice });
+      }
+      rows.sort((a, b) => sortMode === "buy_asc" ? a.buyPrice - b.buyPrice : sortMode === "buy_desc" ? b.buyPrice - a.buyPrice : sortMode === "vol_desc" ? (b.dailyVolume || 0) - (a.dailyVolume || 0) : sortMode === "save_desc" ? b.save - a.save : a.ratio - b.ratio);
+      return rows;
+    }
+
+    function renderScreener() {
+      const pill = document.getElementById("marketSourcePill");
+      pill.className = "status-pill " + (marketIsLive ? "live" : "demo");
+      pill.textContent = `当前行情：${marketSourceLabel}`;
+      document.getElementById("badgeScreenerCount").textContent = String(marketItems.length);
+
+      const csCountAll = marketItems.filter((x) => x.game === "CS2").length;
+      const dotaCountAll = marketItems.filter((x) => x.game === "DOTA2").length;
+      document.querySelector('[data-quick-game="ALL"]').textContent = `全部 (${marketItems.length})`;
+      document.querySelector('[data-quick-game="CS2"]').textContent = `CS2 (${csCountAll})`;
+      document.querySelector('[data-quick-game="DOTA2"]').textContent = `Dota 2 (${dotaCountAll})`;
+
+      const rows = getScreenerRows();
+      const tb = document.getElementById("screenerTableBody");
+      const cards = document.getElementById("screenerCards");
+
+      if (rows.length === 0) {
+        const empty = '<div class="empty-state">没有符合条件的饰品</div>';
+        tb.innerHTML = `<tr><td colspan="9">${empty}</td></tr>`;
+        cards.innerHTML = empty;
+        document.getElementById("screenerMeta").textContent = `显示 0 / ${marketItems.length}`;
+        return;
+      }
+
+      tb.innerHTML = rows.map((r) => {
+        const bBest = r.buffPrice > 0 && (r.yyypPrice <= 0 || r.buffPrice <= r.yyypPrice);
+        const yBest = r.yyypPrice > 0 && (r.buffPrice <= 0 || r.yyypPrice < r.buffPrice);
+        const urls = getExternalUrls(r);
+        return `<tr>
+          <td>
+            <div style="font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${gameBadge(r.game)}<span>${escHtml(r.name)}</span></div>
+            <div style="margin-top:4px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim);">
+              <span>更新 ${escHtml(r.updatedAt)}</span>
+              <span class="quick-links">
+                <a class="quick-link" href="${escHtml(urls.steam)}" target="_blank" rel="noopener">Steam</a>
+                <a class="quick-link" href="${escHtml(urls.buff)}" target="_blank" rel="noopener">BUFF</a>
+                <a class="quick-link" href="${escHtml(urls.yyyp)}" target="_blank" rel="noopener">有品</a>
+              </span>
+            </div>
+          </td>
+          <td class="text-right num ${bBest ? "best-price" : ""}">${r.buffPrice > 0 ? fmtMoney(r.buffPrice) + (bBest ? '<span class="best-tag">低</span>' : "") : "—"}</td>
+          <td class="text-right num ${yBest ? "best-price" : ""}">${r.yyypPrice > 0 ? fmtMoney(r.yyypPrice) + (yBest ? '<span class="best-tag">低</span>' : "") : "—"}</td>
+          <td class="text-right num"><div style="color:#38bdf8;font-weight:600;">${fmtMoney(r.steamRef)}</div><div style="font-size:10.5px;color:var(--text-dim);">${fmtMoney(r.steamSellPrice)} / ${fmtMoney(r.steamBuyPrice)}</div></td>
+          <td class="text-right num" style="font-weight:600;">${fmtMoney(r.steamNet)}</td>
+          <td class="text-right"><div class="ratio-pill num ${ratioClass(r.ratio)}"><span>${fmtRatio(r.ratio)}</span><span class="ratio-sub">${fmtZhe(r.ratio)}</span></div></td>
+          <td class="text-right num" style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:600;">${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</td>
+          <td class="text-right num" style="color:var(--text-muted);">${(r.dailyVolume || 0).toLocaleString("zh-CN")}</td>
+          <td class="text-right"><div class="actions-cell"><button class="btn btn-sm" data-copy-name="${escHtml(r.name)}">复制</button><button class="btn btn-primary btn-sm" data-add-from-item="${escHtml(r.id)}" data-buy-platform="${r.buyPlatform}" data-buy-price="${r.buyPrice}" data-steam-price="${r.steamRef}">记账</button></div></td>
+        </tr>`;
+      }).join("");
+
+      cards.innerHTML = rows.map((r) => {
+        const urls = getExternalUrls(r);
+        return `<div class="item-card">
+          <div class="card-top">
+            <div class="card-title">
+              <div>${gameBadge(r.game)} <span class="badge ${r.buyPlatform === "BUFF" ? "badge-buff" : "badge-yyyp"}" style="padding:0 5px;font-size:10px;">买 ${r.buyPlatform === "BUFF" ? "BUFF" : "有品"}</span></div>
+              <span>${escHtml(r.name)}</span>
+            </div>
+            <div class="ratio-pill num ${ratioClass(r.ratio)}"><span>${fmtZhe(r.ratio)}</span><span class="ratio-sub">${fmtRatio(r.ratio)}</span></div>
+          </div>
+          <div class="card-prices">
+            <div><div class="price-cell-label">买入最低价</div><div class="price-cell-val num">${fmtMoney(r.buyPrice)}</div></div>
+            <div><div class="price-cell-label">Steam 净得</div><div class="price-cell-val num" style="color:#38bdf8;">${fmtMoney(r.steamNet)}</div></div>
+            <div><div class="price-cell-label">预计省 / 成交</div><div class="price-cell-val num" style="color:#34d399;">+${fmtMoney(Math.max(0, r.save))}</div></div>
+          </div>
+          <div class="card-footer">
+            <div class="quick-links">
+              <a class="quick-link" href="${escHtml(urls.steam)}" target="_blank" rel="noopener">Steam</a>
+              <a class="quick-link" href="${escHtml(urls.buff)}" target="_blank" rel="noopener">BUFF</a>
+              <a class="quick-link" href="${escHtml(urls.yyyp)}" target="_blank" rel="noopener">有品</a>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" data-copy-name="${escHtml(r.name)}">复制名</button>
+              <button class="btn btn-primary btn-sm" data-add-from-item="${escHtml(r.id)}" data-buy-platform="${r.buyPlatform}" data-buy-price="${r.buyPrice}" data-steam-price="${r.steamRef}">记入账本</button>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("screenerMeta").textContent = `显示 ${rows.length} / ${marketItems.length} 件饰品`;
+    }
+
+    function renderLedger() {
+      const kw = document.getElementById("lSearch").value.trim().toLowerCase();
+      const gm = document.getElementById("lGame").value;
+      const pf = document.getElementById("lPlatform").value;
+      const st = document.getElementById("lStatus").value;
+      const nowMs = Date.now();
+      const list = ledger.map((o) => {
+        const qty = Math.max(1, Number(o.qty) || 1);
+        const cost = (Number(o.buyPrice) || 0) * qty;
+        const steamUnit = Number(o.steamPrice) || 0;
+        const netTotal = steamUnit > 0 ? calcSteamNetFromBuyerPays(steamUnit).net * qty : 0;
+        const ratio = netTotal > 0 ? cost / netTotal : null;
+        return { ...o, game: o.game ? normalizeGame(o.game, "CS2") : "CS2", qty, cost, steamUnit, netTotal, ratio, timing: getOrderTiming(o, nowMs) };
+      }).filter((o) => (gm === "ALL" || o.game === gm) && (pf === "ALL" || o.platform === pf) && (st === "ALL" || o.timing.effectiveStatus === st) && (!kw || o.name.toLowerCase().includes(kw) || (o.note || "").toLowerCase().includes(kw)))
+        .sort((a, b) => b.timing.buyMs - a.timing.buyMs);
+
+      const tb = document.getElementById("ledgerTableBody");
+      const cards = document.getElementById("ledgerCards");
+      if (list.length === 0) {
+        const empty = '<div class="empty-state">暂无订单记录</div>';
+        tb.innerHTML = `<tr><td colspan="9">${empty}</td></tr>`;
+        cards.innerHTML = empty;
+        return;
+      }
+
+      const statusBadge = (o) => {
+        const t = o.timing;
+        if (t.effectiveStatus === "cooldown") return `<div class="cd-box"><div style="display:flex;justify-content:space-between;font-size:11px;"><span class="badge badge-amber" style="padding:0 5px;">冷却</span><span class="num" style="color:#fde68a;" data-cd-id="${escHtml(o.id)}">${formatShortTime(t.remainMs)}</span></div><div class="cd-track"><div class="cd-fill" style="width:${t.progress.toFixed(1)}%;"></div></div></div>`;
+        if (t.effectiveStatus === "ready") return '<span class="badge badge-emerald">可上架</span>';
+        if (t.effectiveStatus === "listed") return '<span class="badge badge-steam">已上架</span>';
+        return '<span class="badge badge-muted">✓ 已售出</span>';
+      };
+
+      tb.innerHTML = list.map((o) => `<tr>
+        <td><div style="font-weight:600;display:flex;align-items:center;gap:6px;">${gameBadge(o.game)}<span>${escHtml(o.name)}</span></div><div style="font-size:11px;color:var(--text-dim);">${escHtml(o.note || "")}</div></td>
+        <td><span class="badge ${o.platform === "BUFF" ? "badge-buff" : "badge-yyyp"}">${o.platform === "BUFF" ? "BUFF" : "有品"}</span></td>
+        <td class="text-right num">${fmtMoney(o.buyPrice)} × ${o.qty}</td>
+        <td class="text-right num" style="font-weight:600;">${fmtMoney(o.cost)}</td>
+        <td class="text-right num" style="color:#38bdf8;">${o.steamUnit > 0 ? fmtMoney(o.steamUnit) : "—"}</td>
+        <td class="text-right num">${o.netTotal > 0 ? fmtMoney(o.netTotal) : "—"}</td>
+        <td class="text-right">${o.ratio ? `<span class="badge ${o.ratio <= 0.72 ? "badge-emerald" : o.ratio <= 0.78 ? "badge-amber" : "badge-rose"} num">${fmtZhe(o.ratio)}</span>` : "—"}</td>
+        <td>${statusBadge(o)}</td>
+        <td class="text-right"><div class="actions-cell">${o.timing.effectiveStatus !== "sold" ? `<button class="btn btn-emerald btn-sm" data-mark-sold="${escHtml(o.id)}">售出</button>` : ""}<button class="btn btn-sm" data-edit-order="${escHtml(o.id)}">改</button><button class="btn btn-danger btn-sm" data-del-order="${escHtml(o.id)}">删</button></div></td>
+      </tr>`).join("");
+
+      cards.innerHTML = list.map((o) => `<div class="item-card">
+        <div class="card-top">
+          <div class="card-title">
+            <div>${gameBadge(o.game)} <span class="badge ${o.platform === "BUFF" ? "badge-buff" : "badge-yyyp"}" style="padding:0 5px;font-size:10px;">${o.platform === "BUFF" ? "BUFF" : "有品"}</span></div>
+            <span>${escHtml(o.name)}</span>
+          </div>
+          ${o.ratio ? `<div class="ratio-pill num ${ratioClass(o.ratio)}"><span>${fmtZhe(o.ratio)}</span></div>` : ""}
+        </div>
+        <div class="card-prices">
+          <div><div class="price-cell-label">总成本 (×${o.qty})</div><div class="price-cell-val num">${fmtMoney(o.cost)}</div></div>
+          <div><div class="price-cell-label">Steam 单价</div><div class="price-cell-val num" style="color:#38bdf8;">${o.steamUnit > 0 ? fmtMoney(o.steamUnit) : "—"}</div></div>
+          <div><div class="price-cell-label">税后净得</div><div class="price-cell-val num" style="color:#34d399;">${o.netTotal > 0 ? fmtMoney(o.netTotal) : "—"}</div></div>
+        </div>
+        <div class="card-footer">
+          ${statusBadge(o)}
+          <div style="display:flex;gap:6px;">
+            ${o.timing.effectiveStatus !== "sold" ? `<button class="btn btn-emerald btn-sm" data-mark-sold="${escHtml(o.id)}">售出</button>` : ""}
+            <button class="btn btn-sm" data-edit-order="${escHtml(o.id)}">编辑</button>
+            <button class="btn btn-danger btn-sm" data-del-order="${escHtml(o.id)}">删</button>
+          </div>
+        </div>
+      </div>`).join("");
+    }
+
+    function renderCalculator() {
+      const fBuy = parseFloat(document.getElementById("cFwdBuy").value) || 0;
+      const fSteam = parseFloat(document.getElementById("cFwdSteam").value) || 0;
+      const fwd = calcSteamNetFromBuyerPays(fSteam);
+      const fr = fBuy > 0 && fwd.net > 0 ? fBuy / fwd.net : null;
+      document.getElementById("cFwdResult").innerHTML = `
+        <div class="calc-row"><span>平台费 (5%) + 游戏费 (10%)</span><span class="num" style="color:#fb7185;">-${fmtMoney(fwd.totalFee)}</span></div>
+        <div class="calc-row highlight"><span>精确税后净得</span><span class="num" style="color:#38bdf8;">${fmtMoney(fwd.net)}</span></div>
+        <div class="calc-row"><span>实际挂刀折扣</span><span class="num" style="font-weight:700;color:${fr && fr <= 0.72 ? "#34d399" : "#fbbf24"};">${fr ? `${fmtZhe(fr)} (${fmtRatio(fr)})` : "—"}</span></div>
+        <div class="calc-row"><span>每¥100余额成本</span><span class="num">${fr ? fmtMoney(fr * 100) : "—"}</span></div>`;
+
+      const rBuy = parseFloat(document.getElementById("cRevBuy").value) || 0;
+      const rRatio = parseFloat(document.getElementById("cRevRatio").value) || 0;
+      const rev = calcBuyerPaysFromNet(rBuy > 0 && rRatio > 0 ? rBuy / rRatio : 0);
+      document.getElementById("cRevResult").innerHTML = `
+        <div class="calc-row"><span>所需税后净得</span><span class="num">${fmtMoney(rev.net)}</span></div>
+        <div class="calc-row highlight"><span>Steam 最低挂售价</span><span class="num" style="color:#34d399;">${fmtMoney(rev.buyerPays)}</span></div>`;
+
+      const bTarget = parseFloat(document.getElementById("cBudTarget").value) || 0;
+      const bRatio = parseFloat(document.getElementById("cBudRatio").value) || 0;
+      const cash = bTarget > 0 && bRatio > 0 ? bTarget * bRatio : 0;
+      document.getElementById("cBudResult").innerHTML = `
+        <div class="calc-row highlight"><span>需准备现金预算</span><span class="num" style="color:#fbbf24;">${fmtMoney(cash)}</span></div>
+        <div class="calc-row"><span>预计省下金额</span><span class="num" style="color:#34d399;">+${fmtMoney(Math.max(0, bTarget - cash))}</span></div>`;
+    }
+
+    /* ========================
+     * 7. Live Refresh (Native CapacitorHttp OR Local Relay)
+     * ======================== */
+    async function fetchCsqaqLive() {
+      if (!apiConfig.token) {
+        switchTab("settings");
+        setApiStatus("请先填写 CSQAQ ApiToken 并保存。", "alert-warn");
+        return;
+      }
+      if (!nativeMode && !relayOnline) {
+        toast("离线浏览器无法直连 CSQAQ；请打包为安卓 APK 或启动本地中转服务", "warn");
+        return;
+      }
+      const waitMs = 1100 - (Date.now() - lastCsqaqAt);
+      if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+      lastCsqaqAt = Date.now();
+
+      const btn = document.getElementById("btnFetchLive");
+      btn.disabled = true; btn.textContent = "拉取中…";
+      try {
+        let json;
+        if (nativeMode) {
+          const res = await nativeHttpRequest({
+            url: apiConfig.endpoint,
+            method: apiConfig.method || "POST",
+            headers: { ApiToken: apiConfig.token, Accept: "application/json", ...(apiConfig.method === "POST" ? { "Content-Type": "application/json" } : {}) },
+            body: apiConfig.method === "POST" ? (apiConfig.body || "{}") : undefined
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          json = res.data;
+        } else {
+          const resp = await fetch(activeRelayBase + "/api/relay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: apiConfig.endpoint, method: apiConfig.method || "POST", headers: { ApiToken: apiConfig.token, Accept: "application/json", ...(apiConfig.method === "POST" ? { "Content-Type": "application/json" } : {}) }, body: apiConfig.method === "POST" ? apiConfig.body : undefined, proxyUrl: apiConfig.steamProxy || "" })
+          });
+          const wrapped = await resp.json();
+          if (!wrapped.ok) throw new Error(wrapped.error || `HTTP ${wrapped.status}`);
+          json = wrapped.data;
+        }
+        const normalized = extractRowsFromApiPayload(json).map((r, i) => normalizeMarketItem(r, i, "CS2")).filter(Boolean);
+        if (normalized.length === 0) throw new Error("未识别到有效挂刀字段");
+        const preservedDota = normalized.some((x) => x.game === "DOTA2") ? [] : marketItems.filter((x) => x.game === "DOTA2");
+        marketItems = [...normalized, ...preservedDota];
+        marketIsLive = true;
+        marketSourceLabel = `CSQAQ 实时 (${normalized.length} 条)`;
+        saveMarketCache(); renderScreener();
+        toast(`CSQAQ 行情已更新 (${normalized.length} 件)`, "ok");
+      } catch (err) {
+        toast("CSQAQ 拉取失败：" + (err.message || err), "err");
+      } finally {
+        btn.disabled = false; btn.textContent = "拉取 CSQAQ";
+      }
+    }
+
+    async function refreshSteamMarketPrices() {
+      if (steamRefreshRunning) return;
+      if (!nativeMode && !relayOnline) {
+        toast("离线预览无法直连 Steam；打包安卓 APK 后可手机直刷，或启动电脑中转", "warn");
+        return;
+      }
+      const targets = getScreenerRows().filter((x) => x.marketHashName);
+      if (targets.length === 0) { toast("当前列表无 Steam 英文名饰品", "warn"); return; }
+
+      steamRefreshRunning = true; steamRefreshCancel = false;
+      const btn = document.getElementById("btnRefreshSteam");
+      const btnCancel = document.getElementById("btnCancelSteam");
+      const banner = document.getElementById("steamRefreshBanner");
+      btn.disabled = true; btnCancel.classList.remove("hidden"); banner.classList.remove("hidden");
+
+      let ok = 0, fail = 0;
+      for (let i = 0; i < targets.length; i++) {
+        if (steamRefreshCancel) break;
+        const row = targets[i];
+        document.getElementById("steamRefreshText").textContent = `刷新 [${row.game}] ${row.name}`;
+        document.getElementById("steamRefreshCount").textContent = `${i + 1} / ${targets.length}`;
+        const waitMs = 1500 - (Date.now() - lastSteamAt);
+        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        lastSteamAt = Date.now();
+
+        try {
+          const appid = getAppId(row.game);
+          let lowest = null, median = null, vol = 0, status = 200;
+          if (nativeMode) {
+            const url = `https://steamcommunity.com/market/priceoverview/?country=CN&currency=23&appid=${appid}&market_hash_name=${encodeURIComponent(row.marketHashName)}`;
+            const res = await nativeHttpRequest({ url, method: "GET", headers: { Accept: "application/json" } });
+            status = res.status;
+            if (res.ok && res.data && res.data.success) {
+              lowest = parseSteamPriceStr(res.data.lowest_price);
+              median = parseSteamPriceStr(res.data.median_price);
+              vol = parseSteamVolumeStr(res.data.volume);
+            }
+          } else {
+            const proxyParam = apiConfig.steamProxy ? `&proxy=${encodeURIComponent(apiConfig.steamProxy)}` : "";
+            const resp = await fetch(`${activeRelayBase}/api/steam/price?appid=${appid}&name=${encodeURIComponent(row.marketHashName)}${proxyParam}`);
+            const d = await resp.json();
+            status = d.status || 200;
+            if (d && d.ok) { lowest = d.lowestPrice; median = d.medianPrice; vol = d.volume || 0; }
+          }
+          if (lowest || median) {
+            const item = marketItems.find((x) => x.id === row.id);
+            if (item) {
+              item.steamSellPrice = lowest || median;
+              if (vol > 0) item.dailyVolume = vol;
+              item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+            }
+            ok++; renderScreener();
+          } else {
+            fail++;
+            if (status === 429) { toast("Steam 触发限流 (429)，已停止", "warn"); break; }
+          }
+        } catch { fail++; }
+      }
+
+      steamRefreshRunning = false; btn.disabled = false; btnCancel.classList.add("hidden"); banner.classList.add("hidden");
+      if (ok > 0) {
+        marketIsLive = true;
+        marketSourceLabel = `Steam 实时 (${ok}/${ok + fail})`;
+        saveMarketCache(); renderScreener();
+        toast(`Steam 实时价已更新：成功 ${ok} 件`, "ok");
+      } else {
+        toast("未能获取 Steam 价格，请检查网络或代理", "err");
+      }
+    }
+
+    function setApiStatus(msg, cls = "alert-info") {
+      const el = document.getElementById("apiFetchStatus");
+      el.className = "alert " + cls; el.textContent = msg; el.classList.remove("hidden");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["screener", "ledger", "calc", "settings"].forEach((t) => document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab));
+      if (tab === "ledger") renderLedger();
+      if (tab === "calc") renderCalculator();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function openOrderModal(p = {}, editId = "") {
+      document.getElementById("oId").value = editId;
+      document.getElementById("orderModalTitle").textContent = editId ? "编辑订单" : "记入账本";
+      document.getElementById("oName").value = p.name || "";
+      document.getElementById("oGame").value = p.game ? normalizeGame(p.game, "CS2") : "CS2";
+      document.getElementById("oPlatform").value = p.platform || "BUFF";
+      document.getElementById("oBuyPrice").value = p.buyPrice ? Number(p.buyPrice).toFixed(2) : "";
+      document.getElementById("oQty").value = p.qty || 1;
+      document.getElementById("oSteamPrice").value = p.steamPrice ? Number(p.steamPrice).toFixed(2) : "";
+      document.getElementById("oCooldownDays").value = p.cooldownDays ?? 7;
+      document.getElementById("oStatus").value = p.status || "cooldown";
+      document.getElementById("oBuyTime").value = toLocalInputValue(p.buyTime);
+      document.getElementById("oNote").value = p.note || "";
+      updateOrderPreview(); openModal("orderModal");
+    }
+
+    function updateOrderPreview() {
+      const b = parseFloat(document.getElementById("oBuyPrice").value) || 0;
+      const q = Math.max(1, parseInt(document.getElementById("oQty").value, 10) || 1);
+      const s = parseFloat(document.getElementById("oSteamPrice").value) || 0;
+      const box = document.getElementById("oPreviewBox");
+      if (b <= 0 || s <= 0) { box.textContent = b > 0 ? `总成本 ${fmtMoney(b * q)}` : "填写价格自动计算税后折扣"; return; }
+      const net = calcSteamNetFromBuyerPays(s).net * q;
+      const r = (b * q) / net;
+      box.textContent = `总成本 ${fmtMoney(b * q)} → 税后 ${fmtMoney(net)} · ${fmtZhe(r)} (${fmtRatio(r)})`;
+    }
+
+    function buildBackupJson() {
+      const apiCopy = { ...apiConfig };
+      if (!document.getElementById("bkIncludeToken").checked) apiCopy.token = "";
+      return JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ledger, apiConfig: apiCopy }, null, 2);
+    }
+
+    function restoreBackupJson(raw) {
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.ledger)) throw new Error("格式无效");
+      const norm = d.ledger.map((o) => ({ ...o, game: o && o.game ? normalizeGame(o.game, "CS2") : detectGameFromText(o && o.name, "CS2") }));
+      ledger = document.getElementById("bkOverwriteLedger").checked ? norm : [...ledger, ...norm.filter((x) => !ledger.some((y) => y.id === x.id))];
+      saveLedger(); renderLedger(); renderKpis();
+      toast(`已恢复 ${ledger.length} 条记录`, "ok");
+    }
+
+    function tick() {
+      const nowMs = Date.now();
+      let need = false;
+      document.querySelectorAll("[data-cd-id]").forEach((el) => {
+        const o = ledger.find((x) => x.id === el.getAttribute("data-cd-id"));
+        if (!o) return;
+        const t = getOrderTiming(o, nowMs);
+        if (t.remainMs <= 0) need = true; else el.textContent = formatShortTime(t.remainMs);
+      });
+      if (need) renderLedger();
+      renderKpis();
+
+      const cdEl = document.getElementById("autoRefreshCountdown");
+      if (autoRefreshSec > 0) {
+        if (!steamRefreshRunning) {
+          autoRefreshRemaining -= 1;
+          if (autoRefreshRemaining <= 0) {
+            autoRefreshRemaining = autoRefreshSec;
+            if (nativeMode || relayOnline) { if (apiConfig.token) fetchCsqaqLive(); else refreshSteamMarketPrices(); }
+          }
+        }
+        cdEl.textContent = `${Math.max(0, autoRefreshRemaining)}s`;
+      } else { cdEl.textContent = ""; }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+      document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.add("hidden"); }));
+      document.getElementById("netModePill").addEventListener("click", () => detectNetworkMode(false));
+
+      document.querySelectorAll("[data-quick-game]").forEach((chip) => chip.addEventListener("click", () => {
+        document.querySelectorAll("[data-quick-game]").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentGameFilter = chip.dataset.quickGame;
+        renderScreener();
+      }));
+      document.getElementById("btnToggleFilters").addEventListener("click", () => document.getElementById("screenerFilters").classList.toggle("collapsed"));
+
+      ["fKeyword", "fPlatform", "fSteamMode", "fMaxPrice", "fMaxRatio", "fSort"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderScreener);
+        document.getElementById(id).addEventListener("change", renderScreener);
+      });
+      document.getElementById("btnResetFilters").addEventListener("click", () => {
+        document.getElementById("fKeyword").value = ""; document.getElementById("fPlatform").value = "BEST"; document.getElementById("fSteamMode").value = "SELL";
+        document.getElementById("fMaxPrice").value = ""; document.getElementById("fMaxRatio").value = ""; document.getElementById("fSort").value = "ratio_asc";
+        currentGameFilter = "ALL"; document.querySelectorAll("[data-quick-game]").forEach((c) => c.classList.toggle("active", c.dataset.quickGame === "ALL"));
+        renderScreener();
+      });
+
+      document.getElementById("btnRefreshSteam").addEventListener("click", refreshSteamMarketPrices);
+      document.getElementById("btnFetchLive").addEventListener("click", fetchCsqaqLive);
+      document.getElementById("btnCancelSteam").addEventListener("click", () => { steamRefreshCancel = true; });
+      document.getElementById("autoRefreshSelect").addEventListener("change", (e) => {
+        const s = parseInt(e.target.value, 10) || 0;
+        if (s > 0 && !nativeMode && !relayOnline) { toast("离线模式不支持自动刷新", "warn"); e.target.value = "0"; autoRefreshSec = 0; return; }
+        autoRefreshSec = s; autoRefreshRemaining = s;
+        toast(s > 0 ? `已开启每 ${s} 秒自动刷新` : "已关闭自动刷新", "ok");
+      });
+
+      document.getElementById("tab-screener").addEventListener("click", (e) => {
+        const cp = e.target.closest("[data-copy-name]");
+        if (cp) { copyText(cp.dataset.copyName, "已复制饰品名"); return; }
+        const ab = e.target.closest("[data-add-from-item]");
+        if (ab) {
+          const it = marketItems.find((x) => x.id === ab.dataset.addFromItem);
+          if (it) openOrderModal({ game: it.game, name: it.name, platform: ab.dataset.buyPlatform, buyPrice: parseFloat(ab.dataset.buyPrice), steamPrice: parseFloat(ab.dataset.steamPrice), qty: 1, cooldownDays: 7, status: "cooldown", buyTime: new Date().toISOString() });
+        }
+      });
+
+      ["lSearch", "lGame", "lPlatform", "lStatus"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderLedger);
+        document.getElementById(id).addEventListener("change", renderLedger);
+      });
+      document.getElementById("btnAddOrder").addEventListener("click", () => openOrderModal());
+      document.getElementById("btnClearLedger").addEventListener("click", () => {
+        if (ledger.length && confirm(`确定清空 ${ledger.length} 条记录？`)) { ledger = []; saveLedger(); renderLedger(); renderKpis(); }
+      });
+      document.getElementById("btnExportCsv").addEventListener("click", () => {
+        if (!ledger.length) { toast("账本为空", "warn"); return; }
+        const h = ["游戏", "饰品名", "平台", "买入单价", "数量", "Steam价", "状态", "备注"];
+        const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csv = "\uFEFF" + [h.map(q).join(","), ...ledger.map((o) => [o.game, o.name, o.platform, o.buyPrice, o.qty, o.steamPrice, o.status, o.note].map(q).join(","))].join("\r\n");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = "steam-guadao-ledger.csv"; a.click();
+        toast("CSV 已导出", "ok");
+      });
+
+      document.getElementById("tab-ledger").addEventListener("click", (e) => {
+        const sb = e.target.closest("[data-mark-sold]");
+        if (sb) {
+          const o = ledger.find((x) => x.id === sb.dataset.markSold);
+          if (o) { document.getElementById("soldOrderId").value = o.id; document.getElementById("soldItemName").textContent = o.name; document.getElementById("soldActualPrice").value = o.steamPrice || ""; openModal("soldModal"); }
+          return;
+        }
+        const eb = e.target.closest("[data-edit-order]");
+        if (eb) { const o = ledger.find((x) => x.id === eb.dataset.editOrder); if (o) openOrderModal(o, o.id); return; }
+        const db = e.target.closest("[data-del-order]");
+        if (db) { const o = ledger.find((x) => x.id === db.dataset.delOrder); if (o && confirm(`删除「${o.name}」？`)) { ledger = ledger.filter((x) => x.id !== o.id); saveLedger(); renderLedger(); renderKpis(); } }
+      });
+
+      ["oBuyPrice", "oQty", "oSteamPrice"].forEach((id) => document.getElementById(id).addEventListener("input", updateOrderPreview));
+      document.getElementById("btnSaveOrder").addEventListener("click", () => {
+        const name = document.getElementById("oName").value.trim();
+        const buyPrice = parseFloat(document.getElementById("oBuyPrice").value);
+        if (!name || isNaN(buyPrice) || buyPrice <= 0) { toast("请输入饰品名和买入价", "warn"); return; }
+        const id = document.getElementById("oId").value;
+        const entry = { id: id || uid(), game: document.getElementById("oGame").value, name, platform: document.getElementById("oPlatform").value, buyPrice, qty: Math.max(1, parseInt(document.getElementById("oQty").value, 10) || 1), steamPrice: parseFloat(document.getElementById("oSteamPrice").value) || 0, cooldownDays: Math.max(0, parseInt(document.getElementById("oCooldownDays").value, 10) || 0), status: document.getElementById("oStatus").value, buyTime: new Date(document.getElementById("oBuyTime").value || Date.now()).toISOString(), note: document.getElementById("oNote").value.trim() };
+        if (id) { const i = ledger.findIndex((x) => x.id === id); if (i >= 0) ledger[i] = entry; } else ledger.unshift(entry);
+        saveLedger(); closeModal("orderModal"); renderLedger(); renderKpis(); toast("已保存", "ok");
+      });
+      document.getElementById("btnConfirmSold").addEventListener("click", () => {
+        const o = ledger.find((x) => x.id === document.getElementById("soldOrderId").value);
+        const p = parseFloat(document.getElementById("soldActualPrice").value);
+        if (o && p > 0) { o.steamPrice = p; o.status = "sold"; saveLedger(); closeModal("soldModal"); renderLedger(); renderKpis(); toast("已标售出", "ok"); }
+      });
+
+      // Paste modal
+      document.getElementById("btnOpenPasteModal").addEventListener("click", () => { pasteParsedRows = []; document.getElementById("pasteInput").value = ""; document.getElementById("pastePreviewWrap").classList.add("hidden"); document.getElementById("btnConfirmPasteImport").disabled = true; openModal("pasteModal"); });
+      document.getElementById("btnFillPasteSample").addEventListener("click", () => { document.getElementById("pasteInput").value = "AK-47 | 血腥运动 (崭新出厂),BUFF,658,1030,2026-12-25\n剑心之遗（剑圣至宝）,YYYP,127.5,205,2026-12-28"; });
+      document.getElementById("btnParsePaste").addEventListener("click", () => {
+        pasteParsedRows = parseSmartOrderPaste(document.getElementById("pasteInput").value, document.getElementById("pasteDefaultPlatform").value, document.getElementById("pasteDefaultGame").value);
+        const wrap = document.getElementById("pastePreviewWrap");
+        document.getElementById("pasteSummary").textContent = `解析出 ${pasteParsedRows.length} 条`;
+        document.getElementById("btnConfirmPasteImport").disabled = pasteParsedRows.length === 0;
+        wrap.classList.toggle("hidden", pasteParsedRows.length === 0);
+        document.getElementById("pastePreviewBody").innerHTML = pasteParsedRows.map((r, i) => `<tr><td>${escHtml(r.name)}</td><td>${r.game}</td><td>${r.platform}</td><td class="num">${r.buyPrice}</td><td class="num">${r.qty}</td><td class="num">${r.steamPrice || "—"}</td><td><button class="btn btn-danger btn-sm" data-p-del="${i}">×</button></td></tr>`).join("");
+      });
+      document.getElementById("pastePreviewBody").addEventListener("click", (e) => {
+        const d = e.target.closest("[data-p-del]");
+        if (d) { pasteParsedRows.splice(parseInt(d.dataset.pDel, 10), 1); document.getElementById("btnParsePaste").click(); }
+      });
+      document.getElementById("btnConfirmPasteImport").addEventListener("click", () => {
+        ledger = [...pasteParsedRows.map((r) => ({ ...r, id: uid() })), ...ledger];
+        saveLedger(); closeModal("pasteModal"); renderLedger(); renderKpis(); toast(`已导入 ${pasteParsedRows.length} 条`, "ok");
+      });
+
+      // Settings & Backup
+      document.getElementById("apiToken").value = apiConfig.token || "";
+      document.getElementById("apiMethod").value = apiConfig.method || "POST";
+      document.getElementById("apiEndpoint").value = apiConfig.endpoint || DEFAULT_API_CONFIG.endpoint;
+      document.getElementById("apiBody").value = apiConfig.body || DEFAULT_API_CONFIG.body;
+      document.getElementById("relayBaseUrl").value = apiConfig.relayBaseUrl || DEFAULT_API_CONFIG.relayBaseUrl;
+      document.getElementById("steamProxy").value = apiConfig.steamProxy || "";
+
+      document.getElementById("btnSaveApi").addEventListener("click", () => {
+        apiConfig = { token: document.getElementById("apiToken").value.trim(), method: document.getElementById("apiMethod").value, endpoint: document.getElementById("apiEndpoint").value.trim(), body: document.getElementById("apiBody").value.trim(), relayBaseUrl: document.getElementById("relayBaseUrl").value.trim(), steamProxy: document.getElementById("steamProxy").value.trim() };
+        saveApiConfig(); detectNetworkMode(true); toast("设置已保存", "ok");
+      });
+      document.getElementById("btnRestoreDemoMarket").addEventListener("click", () => {
+        marketItems = DEMO_MARKET_ITEMS.map((x) => ({ ...x })); marketIsLive = false; marketSourceLabel = "演示数据 (25 件)";
+        localStorage.removeItem(STORAGE_KEYS.MARKET_CACHE); renderScreener(); toast("已恢复演示行情", "ok");
+      });
+      document.getElementById("btnImportMarketPaste").addEventListener("click", () => {
+        try {
+          const items = parseMarketPasteText(document.getElementById("marketPasteInput").value, document.getElementById("marketPasteGame").value);
+          if (!items.length) { toast("未识别到有效行情", "warn"); return; }
+          marketItems = items; marketIsLive = true; marketSourceLabel = `手动导入 (${items.length} 件)`;
+          saveMarketCache(); renderScreener(); toast(`已导入 ${items.length} 件行情`, "ok");
+        } catch (err) { toast("解析失败：" + err.message, "err"); }
+      });
+      document.getElementById("btnDownloadBackup").addEventListener("click", () => {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buildBackupJson()], { type: "application/json" })); a.download = "steam-guadao-backup.json"; a.click(); toast("备份已下载", "ok");
+      });
+      document.getElementById("btnCopyBackup").addEventListener("click", () => copyText(buildBackupJson(), "备份已复制"));
+      document.getElementById("bkFileInput").addEventListener("change", (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { try { restoreBackupJson(r.result); } catch (err) { toast("恢复失败：" + err.message, "err"); } }; r.readAsText(f, "utf-8"); e.target.value = "";
+      });
+      document.getElementById("btnRestoreFromText").addEventListener("click", () => {
+        try { restoreBackupJson(document.getElementById("bkText").value); } catch (err) { toast("恢复失败：" + err.message, "err"); }
+      });
+
+      ["cFwdBuy", "cFwdSteam", "cRevBuy", "cRevRatio", "cBudTarget", "cBudRatio"].forEach((id) => document.getElementById(id).addEventListener("input", renderCalculator));
+      document.querySelectorAll("[data-quick-ratio]").forEach((b) => b.addEventListener("click", () => { document.getElementById("cRevRatio").value = b.dataset.quickRatio; renderCalculator(); }));
+    }
+
+    function init() {
+      loadState();
+      bindEvents();
+      renderScreener();
+      renderLedger();
+      renderCalculator();
+      renderKpis();
+      detectNetworkMode(true);
+      setInterval(tick, 1000);
+    }
+
+    init();
+  </script>
+</body>
+</html>

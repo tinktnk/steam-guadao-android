@@ -1,0 +1,17 @@
+{
+  "name": "steam-guadao-helper-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Steam Wallet Balance Helper (CS2 / Dota 2 - BUFF & YouPin898) packaged with Capacitor for Android",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
