@@ -306,6 +306,72 @@
     .chip.chip-dota.active { background: var(--dota-bg); color: #f87171; border-color: rgba(239, 68, 68, 0.45); }
     .chip.chip-cs2.active { background: var(--cs2-bg); color: #22d3ee; border-color: rgba(6, 182, 212, 0.45); }
 
+    /* Always-visible Quick Sort Bar */
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0 2px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .sort-bar::-webkit-scrollbar { display: none; }
+    .sort-label { font-size: 11.5px; color: var(--text-dim); flex-shrink: 0; margin-right: 2px; }
+    .sort-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .sort-chip.active {
+      background: rgba(14, 165, 233, 0.18);
+      color: #38bdf8;
+      border-color: rgba(14, 165, 233, 0.55);
+    }
+    .sort-dir-btn {
+      appearance: none;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: var(--emerald-bg);
+      color: #34d399;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    .filters-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .card-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
     /* Badges */
     .badge {
       display: inline-flex;
@@ -640,7 +706,7 @@
           <span class="num" id="steamRefreshCount">0 / 0</span>
         </div>
 
-        <div class="filters-grid filters-collapsible collapsed" id="screenerFilters">
+        <div class="filters-grid filters-collapsible collapsed" id="screenerFilters" style="margin-top:10px;">
           <div class="field">
             <label for="fKeyword">饰品搜索</label>
             <input class="input" id="fKeyword" type="text" placeholder="AK-47 / 至宝 / 龙爪..." />
@@ -661,6 +727,10 @@
             </select>
           </div>
           <div class="field">
+            <label for="fMinPrice">最低买入价 (¥)</label>
+            <input class="input num" id="fMinPrice" type="number" min="0" step="10" placeholder="0" />
+          </div>
+          <div class="field">
             <label for="fMaxPrice">最高买入价 (¥)</label>
             <input class="input num" id="fMaxPrice" type="number" min="0" step="50" placeholder="不限" />
           </div>
@@ -669,15 +739,36 @@
             <input class="input num" id="fMaxRatio" type="number" min="0.1" max="1.5" step="0.01" placeholder="如 0.78" />
           </div>
           <div class="field">
-            <label for="fSort">排序</label>
-            <select class="select" id="fSort">
-              <option value="ratio_asc">折扣低 → 高</option>
-              <option value="buy_asc">价格低 → 高</option>
-              <option value="buy_desc">价格高 → 低</option>
-              <option value="vol_desc">日成交高 → 低</option>
-              <option value="save_desc">省钱高 → 低</option>
+            <label for="fSortField">排序指标</label>
+            <select class="select" id="fSortField">
+              <option value="ratio">挂刀折扣</option>
+              <option value="buyPrice">买入价</option>
+              <option value="steamNet">Steam 净得</option>
+              <option value="dailyVolume">日成交量</option>
+              <option value="save">预计省钱</option>
             </select>
           </div>
+          <div class="field">
+            <label for="fSortDir">排序方向</label>
+            <select class="select" id="fSortDir">
+              <option value="asc">↑ 低 → 高（升序）</option>
+              <option value="desc">↓ 高 → 低（降序）</option>
+            </select>
+          </div>
+          <div class="filters-actions">
+            <button class="btn btn-sm" id="btnResetFiltersDrawer">重置筛选</button>
+            <button class="btn btn-primary btn-sm" id="btnApplyFilters">确认筛选</button>
+          </div>
+        </div>
+
+        <div class="sort-bar" aria-label="快捷排序">
+          <span class="sort-label">排序：</span>
+          <button class="sort-chip active" data-sort-field="ratio">挂刀折扣</button>
+          <button class="sort-chip" data-sort-field="buyPrice">买入价</button>
+          <button class="sort-chip" data-sort-field="steamNet">Steam净得</button>
+          <button class="sort-chip" data-sort-field="dailyVolume">日成交</button>
+          <button class="sort-chip" data-sort-field="save">预计省钱</button>
+          <button class="sort-dir-btn" id="btnToggleSortDir">↑ 低→高</button>
         </div>
       </div>
 
@@ -1179,6 +1270,10 @@
     let ledger = [];
     let apiConfig = { ...DEFAULT_API_CONFIG };
     let currentGameFilter = "ALL";
+    let sortField = "ratio";
+    let sortDir = "asc";
+    const SORT_FIELD_LABELS = { ratio: "挂刀折扣", buyPrice: "买入价", steamNet: "Steam净得", dailyVolume: "日成交", save: "预计省钱" };
+    const SORT_DEFAULT_DIR = { ratio: "asc", buyPrice: "asc", steamNet: "desc", dailyVolume: "desc", save: "desc" };
     let nativeMode = false;
     let relayOnline = false;
     let activeRelayBase = "";
@@ -1456,13 +1551,25 @@
       document.getElementById("kpiNextUnlock").textContent = cooling > 0 && isFinite(nearest) ? `最近解冻 ${formatShortTime(nearest)}` : (ready > 0 ? "有饰品可上架" : "暂无冷却中");
     }
 
+    function syncSortUi() {
+      document.querySelectorAll(".sort-chip[data-sort-field]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sortField === sortField);
+      });
+      const dirBtn = document.getElementById("btnToggleSortDir");
+      if (dirBtn) dirBtn.textContent = sortDir === "asc" ? "↑ 低→高" : "↓ 高→低";
+      const sf = document.getElementById("fSortField");
+      const sd = document.getElementById("fSortDir");
+      if (sf) sf.value = sortField;
+      if (sd) sd.value = sortDir;
+    }
+
     function getScreenerRows() {
       const kw = document.getElementById("fKeyword").value.trim().toLowerCase();
       const pf = document.getElementById("fPlatform").value;
       const sm = document.getElementById("fSteamMode").value;
+      const minP = parseFloat(document.getElementById("fMinPrice").value);
       const maxP = parseFloat(document.getElementById("fMaxPrice").value);
       const maxR = parseFloat(document.getElementById("fMaxRatio").value);
-      const sortMode = document.getElementById("fSort").value;
       const rows = [];
       for (const it of marketItems) {
         if (currentGameFilter !== "ALL" && it.game !== currentGameFilter) continue;
@@ -1477,11 +1584,17 @@
         const steamRef = sm === "BUY" ? (it.steamBuyPrice || it.steamSellPrice) : (it.steamSellPrice || it.steamBuyPrice);
         if (steamRef <= 0) continue;
         const { ratio, net } = calcDiscountRatio(buyPrice, steamRef);
+        if (!isNaN(minP) && buyPrice < minP) continue;
         if (!isNaN(maxP) && buyPrice > maxP) continue;
         if (!isNaN(maxR) && (!ratio || ratio > maxR)) continue;
         rows.push({ ...it, buyPrice, buyPlatform, steamRef, steamNet: net, ratio: ratio ?? 99, save: net - buyPrice });
       }
-      rows.sort((a, b) => sortMode === "buy_asc" ? a.buyPrice - b.buyPrice : sortMode === "buy_desc" ? b.buyPrice - a.buyPrice : sortMode === "vol_desc" ? (b.dailyVolume || 0) - (a.dailyVolume || 0) : sortMode === "save_desc" ? b.save - a.save : a.ratio - b.ratio);
+      const dir = sortDir === "desc" ? -1 : 1;
+      rows.sort((a, b) => {
+        const va = Number(a[sortField]) || 0;
+        const vb = Number(b[sortField]) || 0;
+        return (va - vb) * dir;
+      });
       return rows;
     }
 
@@ -1512,16 +1625,15 @@
       tb.innerHTML = rows.map((r) => {
         const bBest = r.buffPrice > 0 && (r.yyypPrice <= 0 || r.buffPrice <= r.yyypPrice);
         const yBest = r.yyypPrice > 0 && (r.buffPrice <= 0 || r.yyypPrice < r.buffPrice);
-        const urls = getExternalUrls(r);
         return `<tr>
           <td>
             <div style="font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${gameBadge(r.game)}<span>${escHtml(r.name)}</span></div>
             <div style="margin-top:4px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-dim);">
               <span>更新 ${escHtml(r.updatedAt)}</span>
               <span class="quick-links">
-                <a class="quick-link" href="${escHtml(urls.steam)}" target="_blank" rel="noopener">Steam</a>
-                <a class="quick-link" href="${escHtml(urls.buff)}" target="_blank" rel="noopener">BUFF</a>
-                <a class="quick-link" href="${escHtml(urls.yyyp)}" target="_blank" rel="noopener">有品</a>
+                <button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;" data-open-app="STEAM" data-item-id="${escHtml(r.id)}">Steam</button>
+                <button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;" data-open-app="BUFF" data-item-id="${escHtml(r.id)}">BUFF</button>
+                <button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;" data-open-app="YYYP" data-item-id="${escHtml(r.id)}">有品</button>
               </span>
             </div>
           </td>
@@ -1537,7 +1649,6 @@
       }).join("");
 
       cards.innerHTML = rows.map((r) => {
-        const urls = getExternalUrls(r);
         return `<div class="item-card">
           <div class="card-top">
             <div class="card-title">
@@ -1549,13 +1660,17 @@
           <div class="card-prices">
             <div><div class="price-cell-label">买入最低价</div><div class="price-cell-val num">${fmtMoney(r.buyPrice)}</div></div>
             <div><div class="price-cell-label">Steam 净得</div><div class="price-cell-val num" style="color:#38bdf8;">${fmtMoney(r.steamNet)}</div></div>
-            <div><div class="price-cell-label">预计省 / 成交</div><div class="price-cell-val num" style="color:#34d399;">+${fmtMoney(Math.max(0, r.save))}</div></div>
+            <div><div class="price-cell-label">预计省钱</div><div class="price-cell-val num" style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};">${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</div></div>
+          </div>
+          <div class="card-meta-row">
+            <span class="num">日成交 ${(r.dailyVolume || 0).toLocaleString("zh-CN")}</span>
+            <span>更新 ${escHtml(r.updatedAt)}</span>
           </div>
           <div class="card-footer">
             <div class="quick-links">
-              <a class="quick-link" href="${escHtml(urls.steam)}" target="_blank" rel="noopener">Steam</a>
-              <a class="quick-link" href="${escHtml(urls.buff)}" target="_blank" rel="noopener">BUFF</a>
-              <a class="quick-link" href="${escHtml(urls.yyyp)}" target="_blank" rel="noopener">有品</a>
+              <button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;" data-open-app="STEAM" data-item-id="${escHtml(r.id)}">Steam</button>
+              <button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;" data-open-app="BUFF" data-item-id="${escHtml(r.id)}">BUFF</button>
+              <button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;" data-open-app="YYYP" data-item-id="${escHtml(r.id)}">有品</button>
             </div>
             <div style="display:flex;gap:6px;">
               <button class="btn btn-sm" data-copy-name="${escHtml(r.name)}">复制名</button>
@@ -1565,7 +1680,8 @@
         </div>`;
       }).join("");
 
-      document.getElementById("screenerMeta").textContent = `显示 ${rows.length} / ${marketItems.length} 件饰品`;
+      document.getElementById("screenerMeta").textContent = `显示 ${rows.length} / ${marketItems.length} 件饰品 · 按 ${SORT_FIELD_LABELS[sortField] || sortField} ${sortDir === "asc" ? "低→高" : "高→低"}`;
+      syncSortUi();
     }
 
     function renderLedger() {
@@ -1885,15 +2001,74 @@
       }));
       document.getElementById("btnToggleFilters").addEventListener("click", () => document.getElementById("screenerFilters").classList.toggle("collapsed"));
 
-      ["fKeyword", "fPlatform", "fSteamMode", "fMaxPrice", "fMaxRatio", "fSort"].forEach((id) => {
-        document.getElementById(id).addEventListener("input", renderScreener);
-        document.getElementById(id).addEventListener("change", renderScreener);
-      });
-      document.getElementById("btnResetFilters").addEventListener("click", () => {
-        document.getElementById("fKeyword").value = ""; document.getElementById("fPlatform").value = "BEST"; document.getElementById("fSteamMode").value = "SELL";
-        document.getElementById("fMaxPrice").value = ""; document.getElementById("fMaxRatio").value = ""; document.getElementById("fSort").value = "ratio_asc";
-        currentGameFilter = "ALL"; document.querySelectorAll("[data-quick-game]").forEach((c) => c.classList.toggle("active", c.dataset.quickGame === "ALL"));
+      function applyFiltersAndSort(collapseDrawer = false) {
+        const sf = document.getElementById("fSortField").value;
+        const sd = document.getElementById("fSortDir").value;
+        if (sf) sortField = sf;
+        if (sd) sortDir = sd;
+        syncSortUi();
         renderScreener();
+        if (collapseDrawer) {
+          document.getElementById("screenerFilters").classList.add("collapsed");
+        }
+        const count = getScreenerRows().length;
+        toast(`已应用筛选：共 ${count} 件 · 按 ${SORT_FIELD_LABELS[sortField]} ${sortDir === "asc" ? "低→高" : "高→低"}`, "ok");
+      }
+
+      function resetAllFilters() {
+        document.getElementById("fKeyword").value = "";
+        document.getElementById("fPlatform").value = "BEST";
+        document.getElementById("fSteamMode").value = "SELL";
+        document.getElementById("fMinPrice").value = "";
+        document.getElementById("fMaxPrice").value = "";
+        document.getElementById("fMaxRatio").value = "";
+        currentGameFilter = "ALL";
+        sortField = "ratio";
+        sortDir = "asc";
+        document.querySelectorAll("[data-quick-game]").forEach((c) => c.classList.toggle("active", c.dataset.quickGame === "ALL"));
+        syncSortUi();
+        renderScreener();
+        toast("已重置筛选与排序", "ok");
+      }
+
+      // Quick Sort Bar
+      document.querySelectorAll(".sort-chip[data-sort-field]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const field = btn.dataset.sortField;
+          if (sortField === field) {
+            sortDir = sortDir === "asc" ? "desc" : "asc";
+          } else {
+            sortField = field;
+            sortDir = SORT_DEFAULT_DIR[field] || "asc";
+          }
+          syncSortUi();
+          renderScreener();
+          toast(`已按 ${SORT_FIELD_LABELS[sortField]} ${sortDir === "asc" ? "低→高" : "高→低"} 排序`, "ok");
+        });
+      });
+      document.getElementById("btnToggleSortDir").addEventListener("click", () => {
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+        syncSortUi();
+        renderScreener();
+        toast(`已切换为 ${SORT_FIELD_LABELS[sortField]} ${sortDir === "asc" ? "低→高" : "高→低"}`, "ok");
+      });
+
+      // Drawer live sort sync + explicit confirm button
+      document.getElementById("fSortField").addEventListener("change", (e) => {
+        sortField = e.target.value;
+        syncSortUi();
+      });
+      document.getElementById("fSortDir").addEventListener("change", (e) => {
+        sortDir = e.target.value;
+        syncSortUi();
+      });
+      document.getElementById("btnApplyFilters").addEventListener("click", () => applyFiltersAndSort(true));
+      document.getElementById("btnResetFilters").addEventListener("click", resetAllFilters);
+      document.getElementById("btnResetFiltersDrawer").addEventListener("click", resetAllFilters);
+      ["fKeyword", "fMinPrice", "fMaxPrice", "fMaxRatio"].forEach((id) => {
+        document.getElementById(id).addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); applyFiltersAndSort(true); }
+        });
       });
 
       document.getElementById("btnRefreshSteam").addEventListener("click", refreshSteamMarketPrices);
@@ -1906,7 +2081,51 @@
         toast(s > 0 ? `已开启每 ${s} 秒自动刷新` : "已关闭自动刷新", "ok");
       });
 
-      document.getElementById("tab-screener").addEventListener("click", (e) => {
+    async function openPlatformApp(target, itemId) {
+      const item = marketItems.find((x) => x.id === itemId);
+      if (!item) return;
+      const urls = getExternalUrls(item);
+      let packageName = "";
+      let fallbackUrl = urls.steam;
+      let label = "Steam 市场";
+      if (target === "BUFF") {
+        packageName = "com.netease.buff";
+        fallbackUrl = urls.buff;
+        label = "网易 BUFF";
+      } else if (target === "YYYP") {
+        packageName = "com.uu898.uuhavequality";
+        fallbackUrl = urls.yyyp;
+        label = "悠悠有品";
+      }
+
+      const launcher = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeAppLauncher;
+      if (launcher && typeof launcher.openApp === "function") {
+        try {
+          const res = await launcher.openApp({
+            packageName,
+            fallbackUrl,
+            copyText: item.name
+          });
+          if (res && res.mode === "app") {
+            toast(`已复制饰品名，正在打开 ${label} App…`, "ok");
+          } else if (res && res.mode === "web") {
+            toast(packageName ? `未检测到 ${label} App，已复制饰品名并打开网页` : `已复制饰品名，正在打开 ${label}`, "ok");
+          } else {
+            toast(`无法打开 ${label}`, "warn");
+          }
+          return;
+        } catch (err) {
+          toast(`唤起 ${label} 失败，改用网页打开`, "warn");
+        }
+      }
+
+      await copyText(item.name, `已复制饰品名，正在打开 ${label}`);
+      window.open(fallbackUrl, "_blank", "noopener");
+    }
+
+    document.getElementById("tab-screener").addEventListener("click", (e) => {
+        const oa = e.target.closest("[data-open-app]");
+        if (oa) { openPlatformApp(oa.dataset.openApp, oa.dataset.itemId); return; }
         const cp = e.target.closest("[data-copy-name]");
         if (cp) { copyText(cp.dataset.copyName, "已复制饰品名"); return; }
         const ab = e.target.closest("[data-add-from-item]");

@@ -38,4 +38,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Android 11+ package visibility for direct app launching -->
+    <queries>
+        <package android:name="com.netease.buff" />
+        <package android:name="com.uu898.uuhavequality" />
+        <package android:name="com.valvesoftware.android.steam.community" />
+    </queries>
 </manifest>
