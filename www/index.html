@@ -903,6 +903,26 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+    .test-action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .inline-test-result {
+      font-size: 12px;
+      line-height: 1.4;
+      padding: 5px 9px;
+      border-radius: 8px;
+      flex: 1 1 200px;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .cost-preset-btn.active {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: rgba(168, 85, 247, 0.65);
+      color: #f3e8ff;
+    }
 
     /* Calc grid 4-card friendly */
     .calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1021,9 +1041,22 @@
           <button type="button" class="mode-btn" data-trade-mode="reverse">反向变现 · Steam→平台</button>
         </div>
         <div class="reverse-cost-bar hidden" id="reverseCostBar">
-          <label for="fBalanceCostRatio" style="font-weight:600;white-space:nowrap;">我的余额成本折率</label>
-          <input class="input num" id="fBalanceCostRatio" type="number" min="0.1" max="1.5" step="0.01" placeholder="如 0.70 (选填)" />
-          <span style="color:#c4b5fd;font-size:11.5px;">留空按回血折率排序；填写后直接算套利净赚（BUFF扣2.5% / 有品扣2.0%）</span>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;">
+            <label for="fBalanceCostRatio" style="font-weight:600;white-space:nowrap;">我的余额成本折率</label>
+            <input class="input num" id="fBalanceCostRatio" type="number" min="0.1" max="1.5" step="0.01" placeholder="1.00原价 / 0.70" />
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm cost-preset-btn" data-cost-preset="1.00">1.00 原价倒挂</button>
+              <button type="button" class="btn btn-sm cost-preset-btn" data-cost-preset="0.75">0.75</button>
+              <button type="button" class="btn btn-sm cost-preset-btn" data-cost-preset="0.70">0.70</button>
+              <button type="button" class="btn btn-sm cost-preset-btn" data-cost-preset="">清空</button>
+            </div>
+            <label class="checkbox-row" style="margin-left:auto;font-size:12px;color:#e9d5ff;white-space:nowrap;">
+              <input type="checkbox" id="fOnlyProfitable" /> 只看净赚 &gt; 0
+            </label>
+          </div>
+          <div id="reverseCostHint" style="color:#c4b5fd;font-size:11.5px;width:100%;">
+            填 <strong>1.00</strong> = 找 Steam 买入价低于平台扣费到手价的直接赚差价（如买¥100→到手¥125赚¥25）；填 <strong>0.70</strong> = 按 7 折余额成本算套利净赚（BUFF扣2.5% / 有品扣2.0%）
+          </div>
         </div>
 
         <div class="chip-row">
@@ -1301,8 +1334,9 @@
                 <label for="steamDtApiKey">SteamDT API_KEY（仅存本机）</label>
                 <input class="input num" id="steamDtApiKey" type="password" placeholder="填写 SteamDT API_KEY，1次请求更新全部 CS2 双平台价" autocomplete="off" />
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="test-action-row">
                 <button class="btn btn-sm" id="btnTestSteamDt">测试 SteamDT</button>
+                <div id="steamDtTestStatus" class="alert inline-test-result hidden"></div>
               </div>
             </div>
 
@@ -1314,13 +1348,14 @@
               </div>
               <div class="field">
                 <label for="buffCookie">BUFF 网页 Cookie（仅存本机）</label>
-                <input class="input num" id="buffCookie" type="password" placeholder="粘贴 Cookie，如 session=1-xxxx...（浏览器登录 buff.163.com 获取）" autocomplete="off" />
+                <input class="input num" id="buffCookie" type="password" placeholder="粘贴完整 Cookie（推荐含 session / remember_me / Device-Id）或 session=1-xxx..." autocomplete="off" />
               </div>
               <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45;">
                 已内置防封保护：<strong style="color:#fbbf24;">5 分钟单品硬冷却 + 3~4.5 秒随机抖动 + 单轮最多 15 件 + 异常/429/未登录立即熔断</strong>。开启「5分(推荐)」定时刷新时，也会顺带低频刷新「★ 自选」/ Dota 2 的 Steam 价（单品 5 分钟冷却、单轮最多 10 件）。建议切到「★ 自选」盯盘。
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="test-action-row">
                 <button class="btn btn-sm" id="btnTestBuff">测试 BUFF</button>
+                <div id="buffTestStatus" class="alert inline-test-result hidden"></div>
               </div>
             </div>
 
@@ -1355,10 +1390,13 @@
                 <label for="steamProxy">Steam 代理（仅电脑中转版生效）</label>
                 <input class="input num" id="steamProxy" type="text" placeholder="留空直连，如 http://127.0.0.1:7890" />
               </div>
+              <div class="test-action-row">
+                <button class="btn btn-sm" id="btnTestCsqaq">测试 CSQAQ 连接</button>
+                <div id="csqaqTestStatus" class="alert inline-test-result hidden"></div>
+              </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" id="btnSaveApi">保存设置</button>
-              <button class="btn btn-sm" id="btnTestCsqaq">测试 CSQAQ 连接</button>
               <button class="btn btn-emerald" id="btnRestoreDemoMarket">恢复演示行情</button>
             </div>
             <div id="apiFetchStatus" class="alert hidden"></div>
@@ -1701,8 +1739,11 @@
       const cashoutRatio = (steamCost > 0 && sellNet > 0) ? (sellNet / steamCost) : null;
       const per100Cash = cashoutRatio ? cashoutRatio * 100 : 0;
       const hasCostBasis = isFinite(costRatio) && costRatio > 0;
-      const arbProfit = (hasCostBasis && steamCost > 0 && sellNet > 0) ? (sellNet - steamCost * costRatio) : (sellNet - steamCost);
-      return { steamCost, buffNet, yyypNet, sellPlatform, sellGross, sellNet, cashoutRatio, per100Cash, hasCostBasis, arbProfit };
+      const effectiveCostRatio = hasCostBasis ? costRatio : 1;
+      const realCost = steamCost > 0 ? steamCost * effectiveCostRatio : 0;
+      const arbProfit = (steamCost > 0 && sellNet > 0) ? (sellNet - realCost) : 0;
+      const arbRoi = (realCost > 0 && sellNet > 0) ? (arbProfit / realCost) : null;
+      return { steamCost, buffNet, yyypNet, sellPlatform, sellGross, sellNet, cashoutRatio, per100Cash, hasCostBasis, effectiveCostRatio, realCost, arbProfit, arbRoi };
     }
 
     const cashoutClass = (r) => (!r || !isFinite(r)) ? "ratio-high" : (r >= 0.75 ? "ratio-good" : (r >= 0.70 ? "ratio-mid" : "ratio-high"));
@@ -2355,14 +2396,15 @@
       const rIn = document.getElementById("fMaxRatio");
       if (rIn) rIn.placeholder = isRev ? "如 0.72" : "如 0.78";
 
+      const hasCostBasisHeader = isRev && (parseFloat(document.getElementById("fBalanceCostRatio")?.value) || 0) > 0;
       const thSteam = document.getElementById("thSteam");
       const thNet = document.getElementById("thNet");
       const thRatio = document.getElementById("thRatio");
       const thSave = document.getElementById("thSave");
       if (thSteam) thSteam.textContent = isRev ? "Steam 买入价 (在售/求购)" : "Steam 在售 / 求购";
       if (thNet) thNet.textContent = isRev ? "平台税后到手" : "税后净得";
-      if (thRatio) thRatio.textContent = isRev ? "回血折率" : "挂刀折扣";
-      if (thSave) thSave.textContent = isRev ? "套利盈亏" : "预计省钱";
+      if (thRatio) thRatio.textContent = isRev ? (hasCostBasisHeader ? "套利收益率" : "回血折率") : "挂刀折扣";
+      if (thSave) thSave.textContent = isRev ? (hasCostBasisHeader ? "套利净赚" : "每¥100变现") : "预计省钱";
 
       const legend = document.getElementById("screenerLegend");
       if (legend) {
@@ -2381,6 +2423,7 @@
       const maxR = parseFloat(document.getElementById("fMaxRatio").value);
       const costRatioEl = document.getElementById("fBalanceCostRatio");
       const costRatio = costRatioEl ? (parseFloat(costRatioEl.value) || 0) : 0;
+      const onlyProfit = Boolean(document.getElementById("fOnlyProfitable")?.checked);
       const isRev = tradeMode === "reverse";
       const rows = [];
       for (const it of marketItems) {
@@ -2396,6 +2439,7 @@
           if (!isNaN(minP) && rev.steamCost < minP) continue;
           if (!isNaN(maxP) && rev.steamCost > maxP) continue;
           if (!isNaN(maxR) && (!rev.cashoutRatio || rev.cashoutRatio < maxR)) continue;
+          if (onlyProfit && rev.arbProfit <= 0) continue;
           rows.push({
             ...it,
             direction: "reverse",
@@ -2411,6 +2455,9 @@
             ratio: rev.cashoutRatio ?? 0,
             per100Cash: rev.per100Cash,
             hasCostBasis: rev.hasCostBasis,
+            effectiveCostRatio: rev.effectiveCostRatio,
+            realCost: rev.realCost,
+            arbRoi: rev.arbRoi,
             save: rev.arbProfit
           });
         } else {
@@ -2459,19 +2506,50 @@
       const tb = document.getElementById("screenerTableBody");
       const cards = document.getElementById("screenerCards");
       const isMobile = Boolean(mobileMq.matches);
+      const isRev = tradeMode === "reverse";
+      const rawCostVal = (document.getElementById("fBalanceCostRatio")?.value || "").trim();
+      const costRatioNum = parseFloat(rawCostVal) || 0;
+      const hasCostBasisUI = isRev && costRatioNum > 0;
+      const onlyProfitUI = Boolean(document.getElementById("fOnlyProfitable")?.checked);
+
+      document.querySelectorAll(".cost-preset-btn[data-cost-preset]").forEach((btn) => {
+        const pv = btn.dataset.costPreset;
+        const isMatch = pv === "" ? rawCostVal === "" : Math.abs((parseFloat(pv) || 0) - costRatioNum) < 0.0001 && rawCostVal !== "";
+        btn.classList.toggle("active", isMatch);
+      });
+      const revHintEl = document.getElementById("reverseCostHint");
+      if (revHintEl && isRev) {
+        if (hasCostBasisUI) {
+          const profitCount = rows.filter((x) => x.save > 0).length;
+          const maxProfit = rows.length ? Math.max(...rows.map((x) => x.save)) : 0;
+          const modeTxt = costRatioNum >= 0.999 ? "1:1 原价倒挂" : `${(costRatioNum * 10).toFixed(1)} 折余额`;
+          revHintEl.innerHTML = `当前按 <strong>${costRatioNum.toFixed(2)}</strong> 成本折率核算（${modeTxt}）：列表共 <strong style="color:${profitCount > 0 ? "#34d399" : "#fbbf24"};">${profitCount}</strong> 件净赚 &gt; 0${profitCount > 0 ? `，最高净赚 <strong style="color:#34d399;">+${fmtMoney(maxProfit)}</strong>` : "（可切「Steam 最高求购价」或拉取更多实时行情）"}`;
+        } else {
+          revHintEl.innerHTML = `填 <strong>1.00</strong> = 找 Steam 买入价低于平台扣费到手价的直接赚差价（如买¥100→到手¥125赚¥25）；填 <strong>0.70</strong> = 按 7 折余额成本算套利净赚（BUFF扣2.5% / 有品扣2.0%）`;
+        }
+      }
+      if (isRev) {
+        const thR = document.getElementById("thRatio");
+        const thS = document.getElementById("thSave");
+        if (thR) thR.textContent = hasCostBasisUI ? "套利收益率" : "回血折率";
+        if (thS) thS.textContent = hasCostBasisUI ? "套利净赚" : "每¥100变现";
+      }
 
       if (rows.length === 0) {
-        const emptyMsg = currentGameFilter === "STARRED" ? "还没有自选饰品，点击饰品旁的 ☆ 收藏盯盘" : "没有符合条件的饰品";
+        const emptyMsg = isRev && onlyProfitUI
+          ? "当前列表暂无净赚 > 0 的饰品（若查 1:1 原价倒挂，建议切到「Steam 最高求购价」或刷新/导入更多实时行情；若用折价余额，请调低余额成本折率）"
+          : (currentGameFilter === "STARRED" ? "还没有自选饰品，点击饰品旁的 ☆ 收藏盯盘" : "没有符合条件的饰品");
         const empty = `<div class="empty-state">${emptyMsg}</div>`;
         if (isMobile) { tb.innerHTML = ""; cards.innerHTML = empty; }
         else { tb.innerHTML = `<tr><td colspan="9">${empty}</td></tr>`; cards.innerHTML = ""; }
         document.getElementById("screenerMeta").textContent = `显示 0 / ${marketItems.length}`;
+        syncSortUi();
+        syncTradeModeUi();
         updateFilterBadge();
         return;
       }
 
       const copyMiniSvg = '<svg class="copy-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-      const isRev = tradeMode === "reverse";
       if (isMobile) {
         tb.innerHTML = "";
         cards.innerHTML = rows.map((r) => {
@@ -2489,12 +2567,19 @@
             ? `<button type="button" class="quick-link" style="cursor:pointer;font-family:inherit;color:#34d399;border-color:rgba(16,185,129,0.35);" data-refresh-one="${escHtml(r.id)}" ${singleRefreshId === r.id ? "disabled" : ""}>${singleRefreshId === r.id ? "刷新中" : "刷价"}</button>`
             : "";
           const medianHint = r.steamMedianPrice > 0 ? ` · 均${fmtMoney(r.steamMedianPrice)}` : "";
-          const pillCls = isRev ? cashoutClass(r.ratio) : ratioClass(r.ratio);
-          const pillTop = isRev ? `${(r.ratio * 10).toFixed(2)}折回血` : fmtZhe(r.ratio);
+          const pillCls = isRev
+            ? (r.hasCostBasis ? (r.save > 0 ? "ratio-good" : (r.save >= -5 ? "ratio-mid" : "ratio-high")) : cashoutClass(r.ratio))
+            : ratioClass(r.ratio);
+          const pillTop = isRev
+            ? (r.hasCostBasis ? `${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}` : `${(r.ratio * 10).toFixed(2)}折回血`)
+            : fmtZhe(r.ratio);
+          const pillSub = isRev && r.hasCostBasis
+            ? `${r.arbRoi !== null ? `${r.arbRoi >= 0 ? "+" : ""}${(r.arbRoi * 100).toFixed(1)}%` : "—"} · ${(r.ratio * 10).toFixed(2)}折`
+            : fmtRatio(r.ratio);
           const metaLeft = isRev
             ? (r.hasCostBasis
-              ? `<span class="num" style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:700;">套利 ${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</span>`
-              : `<span class="num" style="color:#d8b4fe;font-weight:700;">每¥100变现 ${fmtMoney(r.per100Cash)}</span>`)
+              ? `<span class="num" style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:700;">真实成本 ${fmtMoney(r.realCost)} · ${r.save >= 0 ? "净赚 +" : "亏 "}${fmtMoney(Math.abs(r.save))}</span>`
+              : `<span class="num" style="color:#d8b4fe;font-weight:700;">每¥100变现 ${fmtMoney(r.per100Cash)}</span><span class="num" style="color:${r.save >= 0 ? "#34d399" : "var(--text-dim)"};margin-left:6px;">(1:1 ${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)})</span>`)
             : `<span class="num" style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:700;">省 ${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</span>`;
           const bestTagTxt = isRev ? "高" : "低";
           const actionLabel = isRev ? "卖" : "买";
@@ -2512,7 +2597,7 @@
                   <button type="button" class="copyable-title" data-copy-name="${escHtml(copyName)}" title="点击复制干净饰品名"><span>${escHtml(parts.main)}</span>${copyMiniSvg}</button>
                 </div>
               </div>
-              <div class="ratio-pill num ${pillCls}"><span>${pillTop}</span><span class="ratio-sub">${fmtRatio(r.ratio)}</span></div>
+              <div class="ratio-pill num ${pillCls}"><span>${pillTop}</span><span class="ratio-sub">${pillSub}</span></div>
             </div>
             <div class="card-prices-2">
               <div class="price-tap-edit" data-edit-price="${escHtml(r.id)}" role="button" tabindex="0" title="点击快速校准平台价">
@@ -2563,13 +2648,20 @@
             : "";
           const medianHint = r.steamMedianPrice > 0 ? ` · 均${fmtMoney(r.steamMedianPrice)}` : "";
           const bestTagTxt = isRev ? "高" : "低";
-          const pillCls = isRev ? cashoutClass(r.ratio) : ratioClass(r.ratio);
+          const pillCls = isRev
+            ? (r.hasCostBasis ? (r.save > 0 ? "ratio-good" : (r.save >= -5 ? "ratio-mid" : "ratio-high")) : cashoutClass(r.ratio))
+            : ratioClass(r.ratio);
           const addDataAttrs = isRev
             ? `data-add-from-item="${escHtml(r.id)}" data-direction="reverse" data-buy-platform="${r.sellPlatform}" data-buy-price="${r.sellGross}" data-steam-price="${r.buyPrice}"`
             : `data-add-from-item="${escHtml(r.id)}" data-direction="forward" data-buy-platform="${r.buyPlatform}" data-buy-price="${r.buyPrice}" data-steam-price="${r.steamRef}"`;
+          const ratioCellHtml = isRev && r.hasCostBasis
+            ? `<div class="ratio-pill num ${pillCls}"><span>${r.arbRoi !== null ? `${r.arbRoi >= 0 ? "+" : ""}${(r.arbRoi * 100).toFixed(1)}%` : "—"}</span><span class="ratio-sub">${(r.ratio * 10).toFixed(2)}折回血</span></div>`
+            : `<div class="ratio-pill num ${pillCls}"><span>${fmtRatio(r.ratio)}</span><span class="ratio-sub">${isRev ? `${(r.ratio * 10).toFixed(2)}折回血` : fmtZhe(r.ratio)}</span></div>`;
           const saveCell = isRev && !r.hasCostBasis
             ? `<span style="color:#d8b4fe;font-weight:600;">${fmtMoney(r.per100Cash)}/百</span>`
-            : `<span style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:600;">${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</span>`;
+            : (isRev && r.hasCostBasis
+              ? `<div style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:600;">${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</div><div style="font-size:10.5px;color:var(--text-dim);">成本 ${fmtMoney(r.realCost)}</div>`
+              : `<span style="color:${r.save >= 0 ? "#34d399" : "#fb7185"};font-weight:600;">${r.save >= 0 ? "+" : ""}${fmtMoney(r.save)}</span>`);
           return `<tr>
             <td>
               <div style="font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -2593,7 +2685,7 @@
             <td class="text-right num ${yBest ? "best-price" : ""}">${r.yyypPrice > 0 ? fmtMoney(r.yyypPrice) + (yBest ? `<span class="best-tag">${bestTagTxt}</span>` : "") : "—"}</td>
             <td class="text-right num"><div style="color:#38bdf8;font-weight:600;">${fmtMoney(r.steamRef)}</div><div style="font-size:10.5px;color:var(--text-dim);">${fmtMoney(r.steamSellPrice)} / ${fmtMoney(r.steamBuyPrice)}${medianHint}</div></td>
             <td class="text-right num" style="font-weight:600;color:${isRev ? "#d8b4fe" : "var(--text)"};">${fmtMoney(r.steamNet)}</td>
-            <td class="text-right"><div class="ratio-pill num ${pillCls}"><span>${fmtRatio(r.ratio)}</span><span class="ratio-sub">${isRev ? `${(r.ratio * 10).toFixed(2)}折回血` : fmtZhe(r.ratio)}</span></div></td>
+            <td class="text-right">${ratioCellHtml}</td>
             <td class="text-right num">${saveCell}</td>
             <td class="text-right num" style="color:var(--text-muted);">${(r.dailyVolume || 0).toLocaleString("zh-CN")}</td>
             <td class="text-right"><div class="actions-cell"><button class="btn btn-sm" data-edit-price="${escHtml(r.id)}">改价</button><button class="btn btn-sm" data-copy-name="${escHtml(copyName)}">复制</button><button class="btn btn-primary btn-sm" ${addDataAttrs}>记账</button></div></td>
@@ -2944,8 +3036,106 @@
       }
     }
 
+    const BUFF_DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    let buffCookieTransport = "header"; // "header" | "jar"
+    let lastSyncedBuffJarCookie = "";
+
+    function normalizeBuffCookie(raw) {
+      let s = String(raw || "").replace(/[\r\n]+/g, "").trim();
+      if (!s) return "";
+      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+        s = s.slice(1, -1).trim();
+      }
+      s = s.replace(/^cookie\s*:\s*/i, "").trim();
+      if (!s) return "";
+      if (/^1-[A-Za-z0-9_./+-]+={0,2}$/.test(s) || !/^[A-Za-z_][A-Za-z0-9_.-]*\s*=/.test(s)) {
+        s = "session=" + s;
+      }
+      return s;
+    }
+
+    function parseCookiePairs(cookieStr) {
+      const pairs = [];
+      for (const seg of String(cookieStr || "").split(";")) {
+        const idx = seg.indexOf("=");
+        if (idx <= 0) continue;
+        const key = seg.slice(0, idx).trim();
+        const value = seg.slice(idx + 1).trim();
+        if (key && value) pairs.push({ key, value });
+      }
+      return pairs;
+    }
+
+    function buildBuffHeaders(cookieStr, gameParam = "dota2", includeCookieHeader = true) {
+      const h = {
+        Accept: "application/json, text/javascript, */*; q=0.01",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "User-Agent": BUFF_DESKTOP_UA,
+        "X-Requested-With": "XMLHttpRequest",
+        Referer: `https://buff.163.com/market/${gameParam}`
+      };
+      if (includeCookieHeader && cookieStr) h.Cookie = cookieStr;
+      return h;
+    }
+
+    async function buffFetchJson(url, rawCookie, gameParam = "dota2", timeoutMs = 12000) {
+      const cookie = normalizeBuffCookie(rawCookie);
+      const pairs = parseCookiePairs(cookie);
+      const cookieKeys = pairs.map((p) => p.key);
+      if (!nativeMode) {
+        const headers = buildBuffHeaders(cookie, gameParam, true);
+        const resp = await fetch(activeRelayBase + "/api/relay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, method: "GET", headers, proxyUrl: apiConfig.steamProxy || "" })
+        });
+        const wrapped = await resp.json();
+        return { ok: Boolean(wrapped.ok), status: wrapped.status || resp.status, data: wrapped.data, normalizedCookie: cookie, cookieKeys, usedMode: "relay" };
+      }
+
+      const capCookies = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorCookies;
+      const clearNativeBuffJar = async () => {
+        if (capCookies && typeof capCookies.clearCookies === "function") {
+          try { await capCookies.clearCookies({ url: "https://buff.163.com" }); } catch {}
+        }
+      };
+      const populateNativeBuffJar = async () => {
+        if (!capCookies || typeof capCookies.setCookie !== "function") return false;
+        await clearNativeBuffJar();
+        for (const p of pairs) {
+          try { await capCookies.setCookie({ url: "https://buff.163.com", key: p.key, value: p.value, path: "/" }); } catch {}
+        }
+        lastSyncedBuffJarCookie = cookie;
+        return true;
+      };
+
+      if (buffCookieTransport === "jar" && capCookies && typeof capCookies.setCookie === "function") {
+        if (lastSyncedBuffJarCookie !== cookie) await populateNativeBuffJar();
+        const res = await nativeHttpRequest({ url, method: "GET", headers: buildBuffHeaders(cookie, gameParam, false), timeoutMs });
+        return { ...res, normalizedCookie: cookie, cookieKeys, usedMode: "jar" };
+      }
+
+      // Strategy 1: clear stale Android CookieManager entries for buff.163.com, then send explicit Cookie header
+      await clearNativeBuffJar();
+      let res = await nativeHttpRequest({ url, method: "GET", headers: buildBuffHeaders(cookie, gameParam, true), timeoutMs });
+      const code1 = res && res.data && res.data.code ? String(res.data.code) : "";
+      if (code1 === "Login Required" && capCookies && typeof capCookies.setCookie === "function" && pairs.length > 0) {
+        // Strategy 2 fallback: inject into Android CookieManager via CapacitorCookies and omit manual Cookie header
+        const populated = await populateNativeBuffJar();
+        if (populated) {
+          const res2 = await nativeHttpRequest({ url, method: "GET", headers: buildBuffHeaders(cookie, gameParam, false), timeoutMs });
+          const code2 = res2 && res2.data && res2.data.code ? String(res2.data.code) : "";
+          if (code2 === "OK") {
+            buffCookieTransport = "jar";
+            return { ...res2, normalizedCookie: cookie, cookieKeys, usedMode: "jar" };
+          }
+        }
+      }
+      return { ...res, normalizedCookie: cookie, cookieKeys, usedMode: "header" };
+    }
+
     async function refreshBuffPrices({ itemsToQuery = null, silentCooldown = false } = {}) {
-      const cookie = (apiConfig.buffCookie || "").trim();
+      const cookie = normalizeBuffCookie(apiConfig.buffCookie);
       if (!cookie) return { ok: 0, skippedFresh: 0, circuitBroken: false };
       if (!nativeMode && !relayOnline) return { ok: 0, skippedFresh: 0, circuitBroken: false };
       const now = Date.now();
@@ -2990,20 +3180,8 @@
 
           const gameParam = row.game === "DOTA2" ? "dota2" : "csgo";
           const url = `https://buff.163.com/api/market/goods?game=${gameParam}&page_num=1&page_size=20&search=${encodeURIComponent(cleanName)}`;
-          const headers = { Cookie: cookie, Accept: "application/json", Referer: `https://buff.163.com/market/${gameParam}` };
           try {
-            let res;
-            if (nativeMode) {
-              res = await nativeHttpRequest({ url, method: "GET", headers, timeoutMs: 12000 });
-            } else {
-              const resp = await fetch(activeRelayBase + "/api/relay", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url, method: "GET", headers, proxyUrl: apiConfig.steamProxy || "" })
-              });
-              const wrapped = await resp.json();
-              res = { ok: Boolean(wrapped.ok), status: wrapped.status || resp.status, data: wrapped.data };
-            }
+            const res = await buffFetchJson(url, cookie, gameParam, 12000);
             const isJsonObj = Boolean(res && res.data && typeof res.data === "object");
             const code = isJsonObj && res.data.code ? String(res.data.code) : "";
             if (!res || !res.ok || res.status === 401 || res.status === 403 || res.status === 429 || !isJsonObj || code !== "OK") {
@@ -3105,11 +3283,11 @@
 
     async function testSteamDtConnection() {
       const key = (document.getElementById("steamDtApiKey").value || apiConfig.steamDtApiKey || "").trim();
-      if (!key) { setApiStatus("请先填写 SteamDT API_KEY。", "alert-warn"); return; }
-      if (!nativeMode && !relayOnline) { setApiStatus("当前为离线浏览器模式，请在安卓 APK 内或本地中转下测试。", "alert-warn"); return; }
+      if (!key) { setApiStatus("请先填写 SteamDT API_KEY。", "alert-warn", "steamDtTestStatus"); return; }
+      if (!nativeMode && !relayOnline) { setApiStatus("当前为离线浏览器模式，请在安卓 APK 内或本地中转下测试。", "alert-warn", "steamDtTestStatus"); return; }
       const btn = document.getElementById("btnTestSteamDt");
       btn.disabled = true; btn.textContent = "测试中…";
-      setApiStatus("正在测试 SteamDT 批量查价接口…", "alert-info");
+      setApiStatus("正在测试 SteamDT 批量查价接口…", "alert-info", "steamDtTestStatus");
       const authHeader = /^Bearer\s+/i.test(key) ? key : `Bearer ${key}`;
       const endpoint = (apiConfig.steamDtEndpoint || DEFAULT_API_CONFIG.steamDtEndpoint).trim();
       const bodyStr = JSON.stringify({ marketHashNames: ["AWP | Asiimov (Field-Tested)"] });
@@ -3125,52 +3303,52 @@
           json = wrapped.data;
         }
         if (json && json.success === false) {
-          setApiStatus(`SteamDT 返回错误：${json.errorMsg || json.message || json.errorCode || "未知错误"}`, "alert-err");
+          setApiStatus(`SteamDT 返回错误：${json.errorMsg || json.message || json.errorCode || "未知错误"}`, "alert-err", "steamDtTestStatus");
           return;
         }
         const map = parseSteamDtBatchResponse(json);
         const hit = map["awp | asiimov (field-tested)"];
         if (status >= 200 && status < 300 && hit) {
-          setApiStatus(`SteamDT 连接成功（HTTP ${status}）：二西莫夫(久经) BUFF ¥${hit.buffPrice || "—"} / 有品 ¥${hit.yyypPrice || "—"} / Steam ¥${hit.steamSellPrice || "—"}`, "alert-ok");
+          setApiStatus(`SteamDT 连接成功（HTTP ${status}）：二西莫夫(久经) BUFF ¥${hit.buffPrice || "—"} / 有品 ¥${hit.yyypPrice || "—"} / Steam ¥${hit.steamSellPrice || "—"}`, "alert-ok", "steamDtTestStatus");
         } else {
-          setApiStatus(`SteamDT 返回异常（HTTP ${status}）：请确认 API_KEY 是否有效或额度充足。`, "alert-err");
+          setApiStatus(`SteamDT 返回异常（HTTP ${status}）：请确认 API_KEY 是否有效或额度充足。`, "alert-err", "steamDtTestStatus");
         }
       } catch (err) {
-        setApiStatus(`SteamDT 测试失败：${err.message || err}`, "alert-err");
+        setApiStatus(`SteamDT 测试失败：${err.message || err}`, "alert-err", "steamDtTestStatus");
       } finally {
         btn.disabled = false; btn.textContent = "测试 SteamDT";
       }
     }
 
     async function testBuffConnection() {
-      const cookie = (document.getElementById("buffCookie").value || apiConfig.buffCookie || "").trim();
-      if (!cookie) { setApiStatus("请先粘贴 BUFF 网页 Cookie（如 session=1-xxx...）。", "alert-warn"); return; }
-      if (!nativeMode && !relayOnline) { setApiStatus("当前为离线浏览器模式，请在安卓 APK 内或本地中转下测试。", "alert-warn"); return; }
+      const rawCookie = (document.getElementById("buffCookie").value || apiConfig.buffCookie || "").trim();
+      const cookie = normalizeBuffCookie(rawCookie);
+      if (!cookie) { setApiStatus("请先粘贴 BUFF 网页 Cookie（如 session=1-xxx...）。", "alert-warn", "buffTestStatus"); return; }
+      if (!nativeMode && !relayOnline) { setApiStatus("当前为离线浏览器模式，请在安卓 APK 内或本地中转下测试。", "alert-warn", "buffTestStatus"); return; }
       const btn = document.getElementById("btnTestBuff");
       btn.disabled = true; btn.textContent = "测试中…";
-      setApiStatus("正在测试 BUFF（魔导师密钥）…", "alert-info");
+      setApiStatus("正在测试 BUFF（魔导师密钥）…", "alert-info", "buffTestStatus");
       const url = "https://buff.163.com/api/market/goods?game=dota2&page_num=1&page_size=20&search=" + encodeURIComponent("魔导师密钥");
-      const headers = { Cookie: cookie, Accept: "application/json", Referer: "https://buff.163.com/market/dota2" };
       try {
-        let status = 0, json = null;
-        if (nativeMode) {
-          const res = await nativeHttpRequest({ url, method: "GET", headers, timeoutMs: 12000 });
-          status = res.status; json = res.data;
+        const res = await buffFetchJson(url, cookie, "dota2", 12000);
+        const status = res.status;
+        const json = res.data;
+        if (status >= 200 && status < 300 && json && json.code === "OK") {
+          const match = matchBuffGoodsItem(json, { game: "DOTA2", name: "魔导师密钥（拉比克至宝）", marketHashName: "The Magus Cypher" });
+          if (match) {
+            setApiStatus(`BUFF 连接成功（${res.usedMode === "jar" ? "原生Cookie库" : "直连"}）：${match.matchedName} 当前在售最低 ${fmtMoney(match.buffPrice)}`, "alert-ok", "buffTestStatus");
+          } else {
+            const n = json.data && Array.isArray(json.data.items) ? json.data.items.length : 0;
+            setApiStatus(`BUFF 登录验证通过（code=OK，返回 ${n} 条），可正常保存并用于刷价。`, "alert-ok", "buffTestStatus");
+          }
         } else {
-          const resp = await fetch(activeRelayBase + "/api/relay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, method: "GET", headers, proxyUrl: apiConfig.steamProxy || "" }) });
-          const wrapped = await resp.json();
-          status = wrapped.status || resp.status;
-          json = wrapped.data;
-        }
-        const match = matchBuffGoodsItem(json, { game: "DOTA2", name: "魔导师密钥（拉比克至宝）", marketHashName: "The Magus Cypher" });
-        if (status >= 200 && status < 300 && match) {
-          setApiStatus(`BUFF 连接成功：${match.matchedName} 当前在售最低 ${fmtMoney(match.buffPrice)}`, "alert-ok");
-        } else {
-          const code = json && json.code ? json.code : `HTTP ${status}`;
-          setApiStatus(`BUFF 测试未通过（${code}）：Cookie 可能已过期或未包含有效 session。`, "alert-err");
+          const code = json && json.code ? String(json.code) : `HTTP ${status}`;
+          const errMsg = json && json.error ? ` - ${json.error}` : "";
+          const keysHint = res.cookieKeys.length ? res.cookieKeys.join(", ") : "无";
+          setApiStatus(`BUFF 测试未通过（${code}${errMsg} · 已识别字段：${keysHint}）：请确认已在浏览器登录 BUFF，并在「应用程序→Cookie」点刷新后复制完整 Cookie（建议同时包含 session、remember_me、Device-Id）。`, "alert-err", "buffTestStatus");
         }
       } catch (err) {
-        setApiStatus(`BUFF 测试失败：${err.message || err}`, "alert-err");
+        setApiStatus(`BUFF 测试失败：${err.message || err}`, "alert-err", "buffTestStatus");
       } finally {
         btn.disabled = false; btn.textContent = "测试 BUFF";
       }
@@ -3183,23 +3361,23 @@
       const body = (document.getElementById("apiBody").value || apiConfig.body || "{}").trim();
       const steamProxy = (document.getElementById("steamProxy").value || apiConfig.steamProxy || "").trim();
       if (!token) {
-        setApiStatus("请先填写 CSQAQ ApiToken。", "alert-warn");
+        setApiStatus("请先填写 CSQAQ ApiToken。", "alert-warn", "csqaqTestStatus");
         return;
       }
       if (!nativeMode && !relayOnline) {
-        setApiStatus("当前为离线浏览器模式，无法直连 CSQAQ；请在安卓 APK 内或启动 local-server.js 后测试。", "alert-warn");
+        setApiStatus("当前为离线浏览器模式，无法直连 CSQAQ；请在安卓 APK 内或启动 local-server.js 后测试。", "alert-warn", "csqaqTestStatus");
         return;
       }
       if (method === "POST") {
         try { JSON.parse(body || "{}"); }
         catch {
-          setApiStatus("POST 请求体 JSON 格式错误，请检查引号、逗号和括号。", "alert-err");
+          setApiStatus("POST 请求体 JSON 格式错误，请检查引号、逗号和括号。", "alert-err", "csqaqTestStatus");
           return;
         }
       }
       const btn = document.getElementById("btnTestCsqaq");
       btn.disabled = true; btn.textContent = "测试中…";
-      setApiStatus("正在测试 CSQAQ 连接…", "alert-info");
+      setApiStatus("正在测试 CSQAQ 连接…", "alert-info", "csqaqTestStatus");
       const t0 = Date.now();
       try {
         let status = 0, json = null;
@@ -3225,19 +3403,19 @@
         }
         const elapsed = Date.now() - t0;
         if (status === 401 || status === 403) {
-          setApiStatus(`连接失败（HTTP ${status}，${elapsed}ms）：ApiToken 无效、过期或权限不足。`, "alert-err");
+          setApiStatus(`连接失败（HTTP ${status}，${elapsed}ms）：ApiToken 无效、过期或权限不足。`, "alert-err", "csqaqTestStatus");
           return;
         }
         if (status >= 400) {
-          setApiStatus(`连接失败（HTTP ${status}，${elapsed}ms）：请检查 Endpoint 与请求体格式。`, "alert-err");
+          setApiStatus(`连接失败（HTTP ${status}，${elapsed}ms）：请检查 Endpoint 与请求体格式。`, "alert-err", "csqaqTestStatus");
           return;
         }
         const rows = extractRowsFromApiPayload(json);
         const normalized = rows.map((r, i) => normalizeMarketItem(r, i, "CS2")).filter(Boolean);
-        setApiStatus(`连接成功（HTTP ${status || 200}，${elapsed}ms）：返回 ${rows.length} 条记录，成功识别 ${normalized.length} 件有效挂刀饰品。`, normalized.length > 0 ? "alert-ok" : "alert-warn");
+        setApiStatus(`连接成功（HTTP ${status || 200}，${elapsed}ms）：返回 ${rows.length} 条记录，成功识别 ${normalized.length} 件有效挂刀饰品。`, normalized.length > 0 ? "alert-ok" : "alert-warn", "csqaqTestStatus");
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
-        setApiStatus(`连接异常：${msg}`, "alert-err");
+        setApiStatus(`连接异常：${msg}`, "alert-err", "csqaqTestStatus");
       } finally {
         btn.disabled = false; btn.textContent = "测试 CSQAQ 连接";
       }
@@ -3439,9 +3617,13 @@
       return { ok, fail, hit429 };
     }
 
-    function setApiStatus(msg, cls = "alert-info") {
-      const el = document.getElementById("apiFetchStatus");
-      el.className = "alert " + cls; el.textContent = msg; el.classList.remove("hidden");
+    function setApiStatus(msg, cls = "alert-info", targetId = "apiFetchStatus") {
+      const el = document.getElementById(targetId) || document.getElementById("apiFetchStatus");
+      if (!el) return;
+      const base = targetId !== "apiFetchStatus" ? "alert inline-test-result " : "alert ";
+      el.className = base + cls;
+      el.textContent = msg;
+      el.classList.remove("hidden");
     }
 
     function switchTab(tab) {
@@ -3834,6 +4016,23 @@
       document.getElementById("fBalanceCostRatio").addEventListener("input", () => {
         if (tradeMode === "reverse") renderScreener();
       });
+      document.querySelectorAll(".cost-preset-btn[data-cost-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.costPreset || "";
+          document.getElementById("fBalanceCostRatio").value = val;
+          if (val) {
+            sortField = "save";
+            sortDir = "desc";
+          } else {
+            sortField = "ratio";
+            sortDir = "desc";
+          }
+          syncSortUi();
+          renderScreener();
+        });
+      });
+      const onlyProfEl = document.getElementById("fOnlyProfitable");
+      if (onlyProfEl) onlyProfEl.addEventListener("change", () => renderScreener());
 
       document.querySelectorAll("[data-quick-game]").forEach((chip) => chip.addEventListener("click", () => {
         document.querySelectorAll("[data-quick-game]").forEach((c) => c.classList.remove("active"));
@@ -3867,6 +4066,8 @@
         document.getElementById("fMaxRatio").value = "";
         const bcr = document.getElementById("fBalanceCostRatio");
         if (bcr) bcr.value = "";
+        const op = document.getElementById("fOnlyProfitable");
+        if (op) op.checked = false;
         currentGameFilter = "ALL";
         sortField = "ratio";
         sortDir = tradeMode === "reverse" ? "desc" : "asc";
@@ -4158,8 +4359,9 @@
           steamProxy: document.getElementById("steamProxy").value.trim(),
           steamDtApiKey: document.getElementById("steamDtApiKey").value.trim(),
           steamDtEndpoint: apiConfig.steamDtEndpoint || DEFAULT_API_CONFIG.steamDtEndpoint,
-          buffCookie: document.getElementById("buffCookie").value.trim()
+          buffCookie: normalizeBuffCookie(document.getElementById("buffCookie").value)
         };
+        document.getElementById("buffCookie").value = apiConfig.buffCookie;
         saveApiConfig(); detectNetworkMode(true); toast("设置已保存", "ok");
       });
       document.getElementById("btnTestSteamDt").addEventListener("click", testSteamDtConnection);
