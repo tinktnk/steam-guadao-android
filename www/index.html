@@ -1317,7 +1317,7 @@
                 <input class="input num" id="buffCookie" type="password" placeholder="粘贴 Cookie，如 session=1-xxxx...（浏览器登录 buff.163.com 获取）" autocomplete="off" />
               </div>
               <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45;">
-                已内置防封保护：<strong style="color:#fbbf24;">5 分钟单品硬冷却 + 3~4.5 秒随机抖动 + 单轮最多 15 件 + 异常/429/未登录立即熔断</strong>。建议切到「★ 自选」盯盘。
+                已内置防封保护：<strong style="color:#fbbf24;">5 分钟单品硬冷却 + 3~4.5 秒随机抖动 + 单轮最多 15 件 + 异常/429/未登录立即熔断</strong>。开启「5分(推荐)」定时刷新时，也会顺带低频刷新「★ 自选」/ Dota 2 的 Steam 价（单品 5 分钟冷却、单轮最多 10 件）。建议切到「★ 自选」盯盘。
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-sm" id="btnTestBuff">测试 BUFF</button>
@@ -1639,6 +1639,7 @@
     const PLATFORM_SELL_FEES = { BUFF: 0.025, YYYP: 0.02 };
     const PLATFORM_COOLDOWN_MS = 5 * 60 * 1000;
     const BUFF_MAX_PER_RUN = 15;
+    const AUTO_STEAM_MAX_PER_RUN = 10;
 
     /* ========================
      * 2. Exact Steam Fee Math (Integer Cents)
@@ -1885,11 +1886,13 @@
     let lastRefreshDiag = "";
     let autoRefreshSec = 0;
     let autoRefreshRemaining = 0;
+    let autoRefreshRunning = false;
     let pasteParsedRows = [];
     let pendingExport = { filename: "export.txt", content: "", mimeType: "text/plain;charset=utf-8;" };
     let searchDebounceTimer = null;
 
     const isBuffItemFresh = (item, nowMs = Date.now()) => Boolean(item && Number(item.buffUpdatedAtMs) > 0 && (nowMs - Number(item.buffUpdatedAtMs)) < PLATFORM_COOLDOWN_MS);
+    const isSteamItemFresh = (item, nowMs = Date.now()) => Boolean(item && Number(item.steamUpdatedAtMs) > 0 && (nowMs - Number(item.steamUpdatedAtMs)) < PLATFORM_COOLDOWN_MS);
 
     function safeSetStorage(key, value) {
       try {
@@ -2907,8 +2910,8 @@
           let changed = false;
           if (rec.buffPrice > 0) { it.buffPrice = rec.buffPrice; changed = true; }
           if (rec.yyypPrice > 0) { it.yyypPrice = rec.yyypPrice; changed = true; }
-          if (rec.steamSellPrice > 0) { it.steamSellPrice = rec.steamSellPrice; changed = true; }
-          if (rec.steamBuyPrice > 0) { it.steamBuyPrice = rec.steamBuyPrice; changed = true; }
+          if (rec.steamSellPrice > 0) { it.steamSellPrice = rec.steamSellPrice; it.steamUpdatedAtMs = Date.now(); changed = true; }
+          if (rec.steamBuyPrice > 0) { it.steamBuyPrice = rec.steamBuyPrice; it.steamUpdatedAtMs = Date.now(); changed = true; }
           if (changed) {
             it.platformPriceSource = "live";
             it.steamDtUpdatedAtMs = Date.now();
@@ -2932,7 +2935,7 @@
       }
     }
 
-    async function refreshBuffPrices({ itemsToQuery = null } = {}) {
+    async function refreshBuffPrices({ itemsToQuery = null, silentCooldown = false } = {}) {
       const cookie = (apiConfig.buffCookie || "").trim();
       if (!cookie) return { ok: 0, skippedFresh: 0, circuitBroken: false };
       if (!nativeMode && !relayOnline) return { ok: 0, skippedFresh: 0, circuitBroken: false };
@@ -2941,11 +2944,11 @@
       const stale = baseList.filter((x) => !isBuffItemFresh(x, now));
       const skippedFresh = baseList.length - stale.length;
       if (stale.length === 0) {
-        toast("当前列表 BUFF 价均在 5 分钟内已更新，已跳过以防风控", "ok");
+        if (!silentCooldown) toast("当前列表 BUFF 价均在 5 分钟内已更新，已跳过以防风控", "ok");
         return { ok: 0, skippedFresh, circuitBroken: false };
       }
       const targets = stale.slice(0, BUFF_MAX_PER_RUN);
-      if (stale.length > BUFF_MAX_PER_RUN) {
+      if (stale.length > BUFF_MAX_PER_RUN && !silentCooldown) {
         toast(`防封限制：本轮最多刷新 ${BUFF_MAX_PER_RUN} 件，建议切到「★ 自选」盯盘`, "warn");
       }
 
@@ -3034,7 +3037,7 @@
       return { ok, skippedFresh, circuitBroken, lastErr };
     }
 
-    async function refreshPlatformPrices() {
+    async function refreshPlatformPrices({ silentCooldown = false, isAuto = false } = {}) {
       if (platformRefreshRunning || steamRefreshRunning) return;
       const hasDt = Boolean((apiConfig.steamDtApiKey || "").trim());
       const hasBuff = Boolean((apiConfig.buffCookie || "").trim());
@@ -3050,14 +3053,18 @@
       const visible = getScreenerRows();
       let dtOk = 0, buffOk = 0;
       if (hasDt) {
-        const dtRes = await refreshSteamDtPrices({ itemsToQuery: visible });
+        const dtRes = await refreshSteamDtPrices({ silentCooldown, itemsToQuery: visible });
         dtOk = dtRes.ok || 0;
       }
       if (hasBuff) {
         // When SteamDT covers CS2, focus BUFF Cookie on Dota 2 to minimize requests
-        const buffTargets = hasDt ? visible.filter((x) => x.game === "DOTA2") : visible;
+        let buffTargets = hasDt ? visible.filter((x) => x.game === "DOTA2") : visible;
+        if (isAuto && watchlist.size > 0) {
+          const starredBuff = marketItems.filter((x) => watchlist.has(getItemKey(x)) && (!hasDt || x.game === "DOTA2"));
+          if (starredBuff.length > 0) buffTargets = starredBuff;
+        }
         if (buffTargets.length > 0) {
-          const bfRes = await refreshBuffPrices({ itemsToQuery: buffTargets });
+          const bfRes = await refreshBuffPrices({ itemsToQuery: buffTargets, silentCooldown });
           buffOk = bfRes.ok || 0;
         }
       }
@@ -3246,6 +3253,7 @@
           item.steamSellPrice = res.lowest || res.median;
           if (res.median) item.steamMedianPrice = res.median;
           if (res.vol > 0) item.dailyVolume = res.vol;
+          item.steamUpdatedAtMs = Date.now();
           item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
           marketIsLive = true;
           saveMarketCache();
@@ -3263,14 +3271,39 @@
       }
     }
 
-    async function refreshSteamMarketPrices() {
-      if (steamRefreshRunning) return;
-      if (!nativeMode && !relayOnline) {
-        toast("离线预览无法直连 Steam；打包安卓 APK 后可手机直刷，或启动电脑中转", "warn");
-        return;
+    function getAutoSteamRefreshTargets(nowMs = Date.now()) {
+      const hasDt = Boolean((apiConfig.steamDtApiKey || "").trim());
+      const eligible = (item) => Boolean(
+        item &&
+        item.marketHashName &&
+        (!hasDt || item.game === "DOTA2") &&
+        !isSteamItemFresh(item, nowMs)
+      );
+      if (watchlist.size > 0) {
+        const starred = marketItems.filter((x) => watchlist.has(getItemKey(x)) && eligible(x));
+        if (starred.length > 0) return starred.slice(0, AUTO_STEAM_MAX_PER_RUN);
+        const anyStarredInScope = marketItems.some((x) => watchlist.has(getItemKey(x)) && x.marketHashName && (!hasDt || x.game === "DOTA2"));
+        if (anyStarredInScope) return [];
       }
-      const targets = getScreenerRows().filter((x) => x.marketHashName);
-      if (targets.length === 0) { toast("当前列表无 Steam 英文名饰品", "warn"); return; }
+      const visible = getScreenerRows();
+      const dotaVisible = visible.filter((x) => x.game === "DOTA2" && eligible(x));
+      if (dotaVisible.length > 0) return dotaVisible.slice(0, AUTO_STEAM_MAX_PER_RUN);
+      if (!hasDt) return visible.filter(eligible).slice(0, AUTO_STEAM_MAX_PER_RUN);
+      return [];
+    }
+
+    async function refreshSteamMarketPrices({ itemsToQuery = null, isAuto = false } = {}) {
+      if (steamRefreshRunning) return { ok: 0, fail: 0, hit429: false };
+      if (!nativeMode && !relayOnline) {
+        if (!isAuto) toast("离线预览无法直连 Steam；打包安卓 APK 后可手机直刷，或启动电脑中转", "warn");
+        return { ok: 0, fail: 0, hit429: false };
+      }
+      const source = Array.isArray(itemsToQuery) ? itemsToQuery : getScreenerRows();
+      const targets = source.filter((x) => x.marketHashName);
+      if (targets.length === 0) {
+        if (!isAuto) toast("当前列表无 Steam 英文名饰品", "warn");
+        return { ok: 0, fail: 0, hit429: false };
+      }
 
       steamRefreshRunning = true; steamRefreshCancel = false;
       const btn = document.getElementById("btnRefreshSteam");
@@ -3282,13 +3315,14 @@
 
       let ok = 0, fail = 0, lastErr = "", hit429 = false;
       let dirtyCount = 0, lastRenderMs = Date.now();
+      const minIntervalMs = isAuto ? 2200 : 1600;
       for (let i = 0; i < targets.length; i++) {
         if (steamRefreshCancel) break;
         const row = targets[i];
-        document.getElementById("steamRefreshText").textContent = `刷新 [${row.game}] ${row.name}`;
+        document.getElementById("steamRefreshText").textContent = isAuto ? `定时低频刷 Steam [${row.game}] ${getCopyableName(row)}` : `刷新 [${row.game}] ${row.name}`;
         document.getElementById("steamRefreshCount").textContent = `${i + 1} / ${targets.length}`;
         if (bar) bar.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
-        const waitMs = 1600 - (Date.now() - lastSteamAt);
+        const waitMs = minIntervalMs - (Date.now() - lastSteamAt);
         if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
         lastSteamAt = Date.now();
 
@@ -3319,6 +3353,7 @@
             item.steamSellPrice = res.lowest || res.median;
             if (res.median) item.steamMedianPrice = res.median;
             if (res.vol > 0) item.dailyVolume = res.vol;
+            item.steamUpdatedAtMs = Date.now();
             item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
           }
           ok++;
@@ -3342,20 +3377,28 @@
 
       steamRefreshRunning = false; btn.disabled = false; btnCancel.classList.add("hidden"); banner.classList.add("hidden");
       const ts = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-      const diagText = `最近 Steam 刷价（${ts}）：成功 ${ok} / 失败 ${fail}${hit429 ? " · 触发 429 限流中断" : ""}${steamRefreshCancel ? " · 手动停止" : ""}${lastErr ? ` · 最后错误：${lastErr}` : ""}`;
+      const diagPrefix = isAuto ? "定时 Steam 低频刷价" : "最近 Steam 刷价";
+      const diagText = `${diagPrefix}（${ts}）：成功 ${ok} / 失败 ${fail}${hit429 ? " · 触发 429 限流中断" : ""}${steamRefreshCancel ? " · 手动停止" : ""}${lastErr ? ` · 最后错误：${lastErr}` : ""}`;
       updateDiagBox(diagText, ok > 0 && !hit429 ? "alert-ok" : (ok > 0 ? "alert-warn" : "alert-err"));
 
       if (ok > 0) {
         marketIsLive = true;
         const hasDemoPlat = marketItems.some((x) => getPlatformPriceSource(x) === "demo");
-        marketSourceLabel = hasDemoPlat
-          ? `Steam 实时 (${ok}/${ok + fail}) · 平台含参考价`
-          : `Steam 实时 (${ok}/${ok + fail})`;
+        if (isAuto && marketSourceLabel.startsWith("平台")) {
+          marketSourceLabel = hasDemoPlat
+            ? `平台+Steam 实时 (${ok}) · 含参考价`
+            : `平台+Steam 实时 (${ok})`;
+        } else {
+          marketSourceLabel = hasDemoPlat
+            ? `Steam 实时 (${ok}/${ok + fail}) · 平台含参考价`
+            : `Steam 实时 (${ok}/${ok + fail})`;
+        }
         saveMarketCache(); renderScreener();
-        if (!hit429) toast(`Steam 实时价已更新：成功 ${ok} 件${fail > 0 ? `，失败 ${fail} 件` : ""}`, "ok");
-      } else if (!hit429) {
+        if (!hit429) toast(`${isAuto ? "定时 Steam 价已更新" : "Steam 实时价已更新"}：成功 ${ok} 件${fail > 0 ? `，失败 ${fail} 件` : ""}`, "ok");
+      } else if (!hit429 && !isAuto) {
         toast(`未能获取 Steam 价格：${lastErr || "请检查网络或代理"}`, "err");
       }
+      return { ok, fail, hit429 };
     }
 
     function setApiStatus(msg, cls = "alert-info") {
@@ -3567,6 +3610,33 @@
       toast(`已恢复 ${ledger.length} 条记录${d.apiConfig ? "（含设置）" : ""}${Array.isArray(d.watchlist) ? `、${watchlist.size} 件自选` : ""}`, "ok");
     }
 
+    async function runScheduledAutoRefresh() {
+      if (steamRefreshRunning || platformRefreshRunning || autoRefreshRunning) return;
+      if (!nativeMode && !relayOnline) return;
+      const hasDt = Boolean((apiConfig.steamDtApiKey || "").trim());
+      const hasBuff = Boolean((apiConfig.buffCookie || "").trim());
+      autoRefreshRunning = true;
+      try {
+        if (hasDt || hasBuff) {
+          platformRefreshCancel = false;
+          steamRefreshCancel = false;
+          await refreshPlatformPrices({ silentCooldown: true, isAuto: true });
+          if (!platformRefreshCancel && !steamRefreshCancel && hasBuff) {
+            const steamTargets = getAutoSteamRefreshTargets(Date.now());
+            if (steamTargets.length > 0) {
+              await refreshSteamMarketPrices({ itemsToQuery: steamTargets, isAuto: true });
+            }
+          }
+        } else if (apiConfig.token) {
+          await fetchCsqaqLive();
+        } else {
+          await refreshSteamMarketPrices({ isAuto: true });
+        }
+      } finally {
+        autoRefreshRunning = false;
+      }
+    }
+
     function tick() {
       if (document.hidden) return;
       const nowMs = Date.now();
@@ -3611,15 +3681,11 @@
 
       const cdEl = document.getElementById("autoRefreshCountdown");
       if (autoRefreshSec > 0) {
-        if (!steamRefreshRunning && !platformRefreshRunning) {
+        if (!steamRefreshRunning && !platformRefreshRunning && !autoRefreshRunning) {
           autoRefreshRemaining -= 1;
           if (autoRefreshRemaining <= 0) {
             autoRefreshRemaining = autoRefreshSec;
-            if (nativeMode || relayOnline) {
-              if ((apiConfig.steamDtApiKey || "").trim() || (apiConfig.buffCookie || "").trim()) refreshPlatformPrices();
-              else if (apiConfig.token) fetchCsqaqLive();
-              else refreshSteamMarketPrices();
-            }
+            runScheduledAutoRefresh();
           }
         }
         cdEl.textContent = `${Math.max(0, autoRefreshRemaining)}s`;
@@ -3801,8 +3867,8 @@
         });
       });
 
-      document.getElementById("btnRefreshSteam").addEventListener("click", refreshSteamMarketPrices);
-      document.getElementById("btnRefreshPlatform").addEventListener("click", refreshPlatformPrices);
+      document.getElementById("btnRefreshSteam").addEventListener("click", () => refreshSteamMarketPrices());
+      document.getElementById("btnRefreshPlatform").addEventListener("click", () => refreshPlatformPrices());
       document.getElementById("btnFetchLive").addEventListener("click", fetchCsqaqLive);
       document.getElementById("btnCancelSteam").addEventListener("click", () => { steamRefreshCancel = true; platformRefreshCancel = true; });
       document.getElementById("autoRefreshSelect").addEventListener("change", (e) => {
