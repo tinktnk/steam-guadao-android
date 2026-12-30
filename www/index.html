@@ -2209,7 +2209,7 @@
         while ((m = pr.exec(w)) !== null) prices.push(parseFloat(m[1].replace(/,/g, "")));
         w = w.replace(pr, " ");
         if (prices.length === 0) {
-          const nm = w.match(/(\d+(?:\.\d{1,2}))\s*$/);
+          const nm = w.match(/(\d+(?:\.\d{1,2})?)\s*$/);
           if (nm) { prices.push(parseFloat(nm[1])); w = w.slice(0, nm.index).trim(); }
         }
         const name = w.replace(/交易成功|已完成|出售|购买|求购|实付/g, " ").replace(/\s+/g, " ").replace(/^[-–—|,\s]+|[-–—|,\s]+$/g, "").trim();
@@ -2432,8 +2432,9 @@
       }
       const dir = sortDir === "desc" ? -1 : 1;
       rows.sort((a, b) => {
-        const va = Number(a[sortField]) || 0;
-        const vb = Number(b[sortField]) || 0;
+        const field = (isRev && sortField === "save" && !a.hasCostBasis) ? "per100Cash" : sortField;
+        const va = Number(a[field]) || 0;
+        const vb = Number(b[field]) || 0;
         return (va - vb) * dir;
       });
       return rows;
@@ -2762,6 +2763,10 @@
      * 7. Live Refresh (Native CapacitorHttp OR Local Relay)
      * ======================== */
     async function fetchCsqaqLive() {
+      if (steamRefreshRunning || platformRefreshRunning) {
+        toast("正在刷价中，请稍候或先点停止", "warn");
+        return;
+      }
       if (!apiConfig.token) {
         switchTab("settings");
         setApiStatus("请先填写 CSQAQ ApiToken 并保存。", "alert-warn");
@@ -2819,7 +2824,7 @@
       for (const row of list) {
         const hash = String((row && (row.marketHashName || row.market_hash_name)) || "").trim().toLowerCase();
         if (!hash) continue;
-        const dataList = Array.isArray(row.dataList) ? row.dataList : (Array.isArray(row.prices) ? row.prices : []);
+        const dataList = Array.isArray(row.dataList) ? row.dataList : (Array.isArray(row.platformPrices) ? row.platformPrices : (Array.isArray(row.prices) ? row.prices : []));
         const rec = { buffPrice: 0, yyypPrice: 0, steamSellPrice: 0, steamBuyPrice: 0 };
         for (const p of dataList) {
           const plat = String((p && p.platform) || "").toUpperCase();
@@ -2900,6 +2905,8 @@
           if (!wrapped.ok) throw new Error(wrapped.error || `HTTP ${wrapped.status}`);
           json = wrapped.data;
         }
+        if (!json || typeof json !== "object") throw new Error("响应非有效 JSON");
+        if (json.success === false) throw new Error(json.errorMsg || json.message || `错误码 ${json.errorCode ?? "未知"}`);
         const map = parseSteamDtBatchResponse(json);
         let updated = 0;
         const tsStr = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -2919,7 +2926,9 @@
             updated++;
           }
         }
-        lastSteamDtAt = Date.now();
+        if (updated > 0 || json.success === true) {
+          lastSteamDtAt = Date.now();
+        }
         if (updated > 0) {
           marketIsLive = true;
           saveMarketCache();
@@ -2952,80 +2961,86 @@
         toast(`防封限制：本轮最多刷新 ${BUFF_MAX_PER_RUN} 件，建议切到「★ 自选」盯盘`, "warn");
       }
 
-      platformRefreshRunning = true; platformRefreshCancel = false;
+      const ownsLock = !platformRefreshRunning;
+      if (ownsLock) { platformRefreshRunning = true; platformRefreshCancel = false; }
       const btn = document.getElementById("btnRefreshPlatform");
       const btnCancel = document.getElementById("btnCancelSteam");
       const banner = document.getElementById("steamRefreshBanner");
       const bar = document.getElementById("steamRefreshBar");
-      if (btn) btn.disabled = true;
+      if (btn && ownsLock) btn.disabled = true;
       btnCancel.classList.remove("hidden");
       banner.classList.remove("hidden");
       if (bar) bar.style.width = "0%";
 
       let ok = 0, fail = 0, circuitBroken = false, lastErr = "", dirtyCount = 0;
-      for (let i = 0; i < targets.length; i++) {
-        if (platformRefreshCancel) break;
-        const row = targets[i];
-        const cleanName = getCopyableName(row);
-        document.getElementById("steamRefreshText").textContent = `BUFF 防封刷价 [${row.game}] ${cleanName}`;
-        document.getElementById("steamRefreshCount").textContent = `${i + 1} / ${targets.length}`;
-        if (bar) bar.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
-
-        if (i > 0) {
-          const jitter = 3000 + Math.floor(Math.random() * 1500);
-          await new Promise((r) => setTimeout(r, jitter));
+      try {
+        for (let i = 0; i < targets.length; i++) {
           if (platformRefreshCancel) break;
-        }
+          const row = targets[i];
+          const cleanName = getCopyableName(row);
+          document.getElementById("steamRefreshText").textContent = `BUFF 防封刷价 [${row.game}] ${cleanName}`;
+          document.getElementById("steamRefreshCount").textContent = `${i + 1} / ${targets.length}`;
+          if (bar) bar.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
 
-        const gameParam = row.game === "DOTA2" ? "dota2" : "csgo";
-        const url = `https://buff.163.com/api/market/goods?game=${gameParam}&page_num=1&page_size=20&search=${encodeURIComponent(cleanName)}`;
-        const headers = { Cookie: cookie, Accept: "application/json", Referer: `https://buff.163.com/market/${gameParam}` };
-        try {
-          let res;
-          if (nativeMode) {
-            res = await nativeHttpRequest({ url, method: "GET", headers, timeoutMs: 12000 });
-          } else {
-            const resp = await fetch(activeRelayBase + "/api/relay", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ url, method: "GET", headers, proxyUrl: apiConfig.steamProxy || "" })
-            });
-            const wrapped = await resp.json();
-            res = { ok: Boolean(wrapped.ok), status: wrapped.status || resp.status, data: wrapped.data };
+          if (i > 0) {
+            const jitter = 3000 + Math.floor(Math.random() * 1500);
+            await new Promise((r) => setTimeout(r, jitter));
+            if (platformRefreshCancel) break;
           }
-          const code = res && res.data && res.data.code ? String(res.data.code) : "";
-          if (!res.ok || res.status === 401 || res.status === 403 || res.status === 429 || (code && code !== "OK")) {
+
+          const gameParam = row.game === "DOTA2" ? "dota2" : "csgo";
+          const url = `https://buff.163.com/api/market/goods?game=${gameParam}&page_num=1&page_size=20&search=${encodeURIComponent(cleanName)}`;
+          const headers = { Cookie: cookie, Accept: "application/json", Referer: `https://buff.163.com/market/${gameParam}` };
+          try {
+            let res;
+            if (nativeMode) {
+              res = await nativeHttpRequest({ url, method: "GET", headers, timeoutMs: 12000 });
+            } else {
+              const resp = await fetch(activeRelayBase + "/api/relay", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ url, method: "GET", headers, proxyUrl: apiConfig.steamProxy || "" })
+              });
+              const wrapped = await resp.json();
+              res = { ok: Boolean(wrapped.ok), status: wrapped.status || resp.status, data: wrapped.data };
+            }
+            const isJsonObj = Boolean(res && res.data && typeof res.data === "object");
+            const code = isJsonObj && res.data.code ? String(res.data.code) : "";
+            if (!res || !res.ok || res.status === 401 || res.status === 403 || res.status === 429 || !isJsonObj || code !== "OK") {
+              circuitBroken = true;
+              lastErr = res && res.status === 429
+                ? "HTTP 429 限流/风控"
+                : (code || (!isJsonObj ? "响应非JSON(可能触发风控或未登录)" : `HTTP ${res ? res.status : "?"}`));
+              toast(`BUFF 已触发防封熔断（${lastErr}），请检查 Cookie 或稍后再试`, "warn");
+              break;
+            }
+            const match = matchBuffGoodsItem(res.data, row);
+            if (match) {
+              const item = marketItems.find((x) => x.id === row.id);
+              if (item) {
+                item.buffPrice = match.buffPrice;
+                item.platformPriceSource = "live";
+                item.buffUpdatedAtMs = Date.now();
+                item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+              }
+              ok++; dirtyCount++;
+              if (dirtyCount >= 2) { renderScreener(); dirtyCount = 0; }
+            } else {
+              fail++; lastErr = `未匹配到「${cleanName}」`;
+            }
+          } catch (err) {
             circuitBroken = true;
-            lastErr = res.status === 429 ? "HTTP 429 限流/风控" : (code || `HTTP ${res.status}`);
-            toast(`BUFF 已触发防封熔断（${lastErr}），请检查 Cookie 或稍后再试`, "warn");
+            lastErr = err && err.message ? err.message : String(err);
+            toast(`BUFF 网络异常已熔断：${lastErr}`, "err");
             break;
           }
-          const match = matchBuffGoodsItem(res.data, row);
-          if (match) {
-            const item = marketItems.find((x) => x.id === row.id);
-            if (item) {
-              item.buffPrice = match.buffPrice;
-              item.platformPriceSource = "live";
-              item.buffUpdatedAtMs = Date.now();
-              item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
-            }
-            ok++; dirtyCount++;
-            if (dirtyCount >= 2) { renderScreener(); dirtyCount = 0; }
-          } else {
-            fail++; lastErr = `未匹配到「${cleanName}」`;
-          }
-        } catch (err) {
-          circuitBroken = true;
-          lastErr = err && err.message ? err.message : String(err);
-          toast(`BUFF 网络异常已熔断：${lastErr}`, "err");
-          break;
         }
+      } finally {
+        if (ownsLock) platformRefreshRunning = false;
+        if (btn && ownsLock) btn.disabled = false;
+        btnCancel.classList.add("hidden");
+        banner.classList.add("hidden");
       }
-
-      platformRefreshRunning = false;
-      if (btn) btn.disabled = false;
-      btnCancel.classList.add("hidden");
-      banner.classList.add("hidden");
       const tsStr = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
       updateDiagBox(`最近 BUFF 防封刷价（${tsStr}）：成功 ${ok} / 未匹配 ${fail} / 5分钟内跳过 ${skippedFresh}${circuitBroken ? ` · 已熔断(${lastErr})` : ""}`, circuitBroken ? "alert-warn" : (ok > 0 ? "alert-ok" : "alert-info"));
       if (ok > 0) {
@@ -3050,29 +3065,41 @@
         toast("离线浏览器无法直连平台接口；请在安卓 APK 内或启动本地中转服务", "warn");
         return;
       }
+      const btn = document.getElementById("btnRefreshPlatform");
+      platformRefreshRunning = true;
+      platformRefreshCancel = false;
+      if (btn) { btn.disabled = true; btn.textContent = "刷新中…"; }
       const visible = getScreenerRows();
       let dtOk = 0, buffOk = 0;
-      if (hasDt) {
-        const dtRes = await refreshSteamDtPrices({ silentCooldown, itemsToQuery: visible });
-        dtOk = dtRes.ok || 0;
-      }
-      if (hasBuff) {
-        // When SteamDT covers CS2, focus BUFF Cookie on Dota 2 to minimize requests
-        let buffTargets = hasDt ? visible.filter((x) => x.game === "DOTA2") : visible;
-        if (isAuto && watchlist.size > 0) {
-          const starredBuff = marketItems.filter((x) => watchlist.has(getItemKey(x)) && (!hasDt || x.game === "DOTA2"));
-          if (starredBuff.length > 0) buffTargets = starredBuff;
+      try {
+        if (hasDt) {
+          const dtRes = await refreshSteamDtPrices({ silentCooldown, itemsToQuery: visible });
+          dtOk = dtRes.ok || 0;
         }
-        if (buffTargets.length > 0) {
-          const bfRes = await refreshBuffPrices({ itemsToQuery: buffTargets, silentCooldown });
-          buffOk = bfRes.ok || 0;
+        if (hasBuff && !platformRefreshCancel) {
+          // When SteamDT covers CS2, focus BUFF Cookie on Dota 2 to minimize requests
+          let buffTargets = hasDt ? visible.filter((x) => x.game === "DOTA2") : visible;
+          if (isAuto && watchlist.size > 0) {
+            const starredBuff = marketItems.filter((x) => watchlist.has(getItemKey(x)) && (!hasDt || x.game === "DOTA2"));
+            if (starredBuff.length > 0) buffTargets = starredBuff;
+          }
+          if (buffTargets.length > 0) {
+            const bfRes = await refreshBuffPrices({ itemsToQuery: buffTargets, silentCooldown });
+            buffOk = bfRes.ok || 0;
+          }
         }
+      } finally {
+        platformRefreshRunning = false;
+        if (btn) { btn.disabled = false; btn.textContent = "刷新平台价"; }
       }
       if (dtOk > 0 || buffOk > 0) {
         const hasDemoPlat = marketItems.some((x) => getPlatformPriceSource(x) === "demo");
         marketSourceLabel = hasDemoPlat ? `平台已更新 (DT:${dtOk} / BUFF:${buffOk}) · 含参考价` : `平台实时 (DT:${dtOk} / BUFF:${buffOk})`;
         saveMarketCache();
         renderScreener();
+        if (dtOk > 0 && buffOk === 0 && !isAuto) {
+          toast(`SteamDT 实时价已更新：CS2 ${dtOk} 件`, "ok");
+        }
       }
     }
 
@@ -3096,6 +3123,10 @@
           const wrapped = await resp.json();
           status = wrapped.status || resp.status;
           json = wrapped.data;
+        }
+        if (json && json.success === false) {
+          setApiStatus(`SteamDT 返回错误：${json.errorMsg || json.message || json.errorCode || "未知错误"}`, "alert-err");
+          return;
         }
         const map = parseSteamDtBatchResponse(json);
         const hit = map["awp | asiimov (field-tested)"];
@@ -3146,16 +3177,21 @@
     }
 
     async function testCsqaqConnection() {
-      if (!apiConfig.token) {
-        setApiStatus("请先填写 CSQAQ ApiToken 并点击「保存设置」。", "alert-warn");
+      const token = (document.getElementById("apiToken").value || apiConfig.token || "").trim();
+      const method = document.getElementById("apiMethod").value || apiConfig.method || "POST";
+      const endpoint = (document.getElementById("apiEndpoint").value || apiConfig.endpoint || DEFAULT_API_CONFIG.endpoint).trim();
+      const body = (document.getElementById("apiBody").value || apiConfig.body || "{}").trim();
+      const steamProxy = (document.getElementById("steamProxy").value || apiConfig.steamProxy || "").trim();
+      if (!token) {
+        setApiStatus("请先填写 CSQAQ ApiToken。", "alert-warn");
         return;
       }
       if (!nativeMode && !relayOnline) {
         setApiStatus("当前为离线浏览器模式，无法直连 CSQAQ；请在安卓 APK 内或启动 local-server.js 后测试。", "alert-warn");
         return;
       }
-      if ((apiConfig.method || "POST") === "POST") {
-        try { JSON.parse((apiConfig.body || "{}").trim() || "{}"); }
+      if (method === "POST") {
+        try { JSON.parse(body || "{}"); }
         catch {
           setApiStatus("POST 请求体 JSON 格式错误，请检查引号、逗号和括号。", "alert-err");
           return;
@@ -3169,10 +3205,10 @@
         let status = 0, json = null;
         if (nativeMode) {
           const res = await nativeHttpRequest({
-            url: apiConfig.endpoint,
-            method: apiConfig.method || "POST",
-            headers: { ApiToken: apiConfig.token, Accept: "application/json", ...(apiConfig.method === "POST" ? { "Content-Type": "application/json" } : {}) },
-            body: apiConfig.method === "POST" ? (apiConfig.body || "{}") : undefined,
+            url: endpoint,
+            method,
+            headers: { ApiToken: token, Accept: "application/json", ...(method === "POST" ? { "Content-Type": "application/json" } : {}) },
+            body: method === "POST" ? (body || "{}") : undefined,
             timeoutMs: 12000
           });
           status = res.status; json = res.data;
@@ -3180,7 +3216,7 @@
           const resp = await fetch(activeRelayBase + "/api/relay", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: apiConfig.endpoint, method: apiConfig.method || "POST", headers: { ApiToken: apiConfig.token, Accept: "application/json", ...(apiConfig.method === "POST" ? { "Content-Type": "application/json" } : {}) }, body: apiConfig.method === "POST" ? apiConfig.body : undefined, proxyUrl: apiConfig.steamProxy || "" })
+            body: JSON.stringify({ url: endpoint, method, headers: { ApiToken: token, Accept: "application/json", ...(method === "POST" ? { "Content-Type": "application/json" } : {}) }, body: method === "POST" ? body : undefined, proxyUrl: steamProxy })
           });
           const wrapped = await resp.json();
           status = wrapped.status || resp.status;
@@ -3235,7 +3271,7 @@
     }
 
     async function refreshSingleSteamPrice(itemId) {
-      if (steamRefreshRunning || singleRefreshId) return;
+      if (steamRefreshRunning || platformRefreshRunning || singleRefreshId) return;
       if (!nativeMode && !relayOnline) {
         toast("离线预览无法直连 Steam；请在安卓 APK 内或启动电脑中转后刷价", "warn");
         return;
@@ -3316,66 +3352,68 @@
       let ok = 0, fail = 0, lastErr = "", hit429 = false;
       let dirtyCount = 0, lastRenderMs = Date.now();
       const minIntervalMs = isAuto ? 2200 : 1600;
-      for (let i = 0; i < targets.length; i++) {
-        if (steamRefreshCancel) break;
-        const row = targets[i];
-        document.getElementById("steamRefreshText").textContent = isAuto ? `定时低频刷 Steam [${row.game}] ${getCopyableName(row)}` : `刷新 [${row.game}] ${row.name}`;
-        document.getElementById("steamRefreshCount").textContent = `${i + 1} / ${targets.length}`;
-        if (bar) bar.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
-        const waitMs = minIntervalMs - (Date.now() - lastSteamAt);
-        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
-        lastSteamAt = Date.now();
-
-        let res = null;
-        try {
-          res = await fetchSteamPriceForRow(row);
-          if (!(res.lowest || res.median) && (res.status >= 500 || res.status === 0)) {
-            await new Promise((r) => setTimeout(r, 2000));
-            if (steamRefreshCancel) break;
-            res = await fetchSteamPriceForRow(row);
-          }
-        } catch (err) {
-          lastErr = err && err.message ? err.message : "网络错误";
-          // Transient error: retry once after 2000ms
-          await new Promise((r) => setTimeout(r, 2000));
+      try {
+        for (let i = 0; i < targets.length; i++) {
           if (steamRefreshCancel) break;
+          const row = targets[i];
+          document.getElementById("steamRefreshText").textContent = isAuto ? `定时低频刷 Steam [${row.game}] ${getCopyableName(row)}` : `刷新 [${row.game}] ${row.name}`;
+          document.getElementById("steamRefreshCount").textContent = `${i + 1} / ${targets.length}`;
+          if (bar) bar.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
+          const waitMs = minIntervalMs - (Date.now() - lastSteamAt);
+          if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+          lastSteamAt = Date.now();
+
+          let res = null;
           try {
             res = await fetchSteamPriceForRow(row);
-          } catch (err2) {
-            lastErr = err2 && err2.message ? err2.message : lastErr;
-            res = { lowest: null, median: null, vol: 0, status: 0, errMsg: lastErr };
+            if (!(res.lowest || res.median) && (res.status >= 500 || res.status === 0)) {
+              await new Promise((r) => setTimeout(r, 2000));
+              if (steamRefreshCancel) break;
+              res = await fetchSteamPriceForRow(row);
+            }
+          } catch (err) {
+            lastErr = err && err.message ? err.message : "网络错误";
+            // Transient error: retry once after 2000ms
+            await new Promise((r) => setTimeout(r, 2000));
+            if (steamRefreshCancel) break;
+            try {
+              res = await fetchSteamPriceForRow(row);
+            } catch (err2) {
+              lastErr = err2 && err2.message ? err2.message : lastErr;
+              res = { lowest: null, median: null, vol: 0, status: 0, errMsg: lastErr };
+            }
           }
-        }
 
-        if (res && (res.lowest || res.median)) {
-          const item = marketItems.find((x) => x.id === row.id);
-          if (item) {
-            item.steamSellPrice = res.lowest || res.median;
-            if (res.median) item.steamMedianPrice = res.median;
-            if (res.vol > 0) item.dailyVolume = res.vol;
-            item.steamUpdatedAtMs = Date.now();
-            item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
-          }
-          ok++;
-          dirtyCount++;
-          if (dirtyCount >= 3 || Date.now() - lastRenderMs >= 600) {
-            renderScreener();
-            dirtyCount = 0;
-            lastRenderMs = Date.now();
-          }
-        } else {
-          fail++;
-          lastErr = (res && res.errMsg) || lastErr || `HTTP ${res ? res.status : "?"}`;
-          if (res && res.status === 429) {
-            hit429 = true;
-            const remain = targets.length - (i + 1);
-            toast(`Steam 触发限流 (429)：已成功 ${ok} 件，剩余 ${remain} 件未刷新`, "warn");
-            break;
+          if (res && (res.lowest || res.median)) {
+            const item = marketItems.find((x) => x.id === row.id);
+            if (item) {
+              item.steamSellPrice = res.lowest || res.median;
+              if (res.median) item.steamMedianPrice = res.median;
+              if (res.vol > 0) item.dailyVolume = res.vol;
+              item.steamUpdatedAtMs = Date.now();
+              item.updatedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+            }
+            ok++;
+            dirtyCount++;
+            if (dirtyCount >= 3 || Date.now() - lastRenderMs >= 600) {
+              renderScreener();
+              dirtyCount = 0;
+              lastRenderMs = Date.now();
+            }
+          } else {
+            fail++;
+            lastErr = (res && res.errMsg) || lastErr || `HTTP ${res ? res.status : "?"}`;
+            if (res && res.status === 429) {
+              hit429 = true;
+              const remain = targets.length - (i + 1);
+              toast(`Steam 触发限流 (429)：已成功 ${ok} 件，剩余 ${remain} 件未刷新`, "warn");
+              break;
+            }
           }
         }
+      } finally {
+        steamRefreshRunning = false; btn.disabled = false; btnCancel.classList.add("hidden"); banner.classList.add("hidden");
       }
-
-      steamRefreshRunning = false; btn.disabled = false; btnCancel.classList.add("hidden"); banner.classList.add("hidden");
       const ts = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
       const diagPrefix = isAuto ? "定时 Steam 低频刷价" : "最近 Steam 刷价";
       const diagText = `${diagPrefix}（${ts}）：成功 ${ok} / 失败 ${fail}${hit429 ? " · 触发 429 限流中断" : ""}${steamRefreshCancel ? " · 手动停止" : ""}${lastErr ? ` · 最后错误：${lastErr}` : ""}`;
@@ -3485,6 +3523,15 @@
       const ss = parseFloat(document.getElementById("epSteamSellPrice").value) || 0;
       const sb = parseFloat(document.getElementById("epSteamBuyPrice").value) || 0;
       const box = document.getElementById("epPreview");
+      if (tradeMode === "reverse") {
+        const rev = calcReverseMetrics({ buffPrice: bp, yyypPrice: yp, steamSellPrice: ss, steamBuyPrice: sb }, "BEST", "SELL", 0);
+        if (rev.steamCost <= 0 || rev.sellNet <= 0) {
+          box.textContent = "请至少填写一个 Steam 买入价和一个平台卖价";
+          return;
+        }
+        box.textContent = `反向预览：Steam买 ${fmtMoney(rev.steamCost)} → ${rev.sellPlatform === "YYYP" ? "有品" : "BUFF"}扣费到手 ${fmtMoney(rev.sellNet)} · ${rev.cashoutRatio ? `${(rev.cashoutRatio * 10).toFixed(2)}折回血 (${fmtRatio(rev.cashoutRatio)})` : "—"}`;
+        return;
+      }
       const buyMin = (bp > 0 && yp > 0) ? Math.min(bp, yp) : (bp || yp);
       const steamRef = ss || sb;
       if (buyMin <= 0 || steamRef <= 0) {
@@ -3675,7 +3722,8 @@
         if (compactEl && isFinite(nearest)) {
           const m = computeKpiMetrics(nowMs);
           const zheText = m.avgRatio ? fmtZhe(m.avgRatio) : "—";
-          compactEl.innerHTML = `投入 <strong>${fmtMoney(m.totalCost)}</strong> · 综合 <strong>${zheText}</strong> · 解冻 ${formatShortTime(nearest)}`;
+          const revCompact = m.revCount > 0 ? ` · 反向${m.revCount}单` : "";
+          compactEl.innerHTML = `投入 <strong>${fmtMoney(m.totalCost)}</strong> · 综合 <strong>${zheText}</strong> · 解冻 ${formatShortTime(nearest)}${revCompact}`;
         }
       }
 
@@ -3773,6 +3821,8 @@
           const nextMode = btn.dataset.tradeMode === "reverse" ? "reverse" : "forward";
           if (tradeMode === nextMode) return;
           tradeMode = nextMode;
+          const rEl = document.getElementById("fMaxRatio");
+          if (rEl && rEl.value.trim() !== "") rEl.value = "";
           sortField = "ratio";
           sortDir = nextMode === "reverse" ? "desc" : "asc";
           syncTradeModeUi();
@@ -3853,11 +3903,15 @@
       document.getElementById("fSortField").addEventListener("change", (e) => {
         sortField = e.target.value;
         syncSortUi();
+        renderScreener();
       });
       document.getElementById("fSortDir").addEventListener("change", (e) => {
         sortDir = e.target.value;
         syncSortUi();
+        renderScreener();
       });
+      document.getElementById("fPlatform").addEventListener("change", () => renderScreener());
+      document.getElementById("fSteamMode").addEventListener("change", () => renderScreener());
       document.getElementById("btnApplyFilters").addEventListener("click", () => applyFiltersAndSort(true));
       document.getElementById("btnResetFilters").addEventListener("click", resetAllFilters);
       document.getElementById("btnResetFiltersDrawer").addEventListener("click", resetAllFilters);
@@ -3973,6 +4027,9 @@
         const sb = Math.max(0, parseFloat(document.getElementById("epSteamBuyPrice").value) || 0);
         if (bp <= 0 && yp <= 0) { toast("请至少填写一个大于 0 的平台价格", "warn"); return; }
         if (ss <= 0 && sb <= 0) { toast("请至少填写一个大于 0 的 Steam 价格", "warn"); return; }
+        const nowMs = Date.now();
+        if (bp > 0 && bp !== item.buffPrice) item.buffUpdatedAtMs = nowMs;
+        if ((ss || sb) > 0 && ((ss || sb) !== item.steamSellPrice || (sb || ss) !== item.steamBuyPrice)) item.steamUpdatedAtMs = nowMs;
         item.buffPrice = bp;
         item.yyypPrice = yp;
         item.steamSellPrice = ss || sb;
@@ -3995,9 +4052,9 @@
       });
       document.getElementById("btnExportCsv").addEventListener("click", () => {
         if (!ledger.length) { toast("账本为空", "warn"); return; }
-        const h = ["游戏", "饰品名", "平台", "买入单价", "数量", "Steam价", "状态", "备注"];
+        const h = ["方向", "游戏", "饰品名", "平台", "平台价", "数量", "Steam价", "状态", "备注"];
         const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-        const csv = "\uFEFF" + [h.map(q).join(","), ...ledger.map((o) => [o.game, o.name, o.platform, o.buyPrice, o.qty, o.steamPrice, o.status, o.note].map(q).join(","))].join("\r\n");
+        const csv = "\uFEFF" + [h.map(q).join(","), ...ledger.map((o) => [o.direction === "reverse" ? "反向变现" : "正向挂刀", o.game, o.name, o.platform, o.buyPrice, o.qty, o.steamPrice, o.status, o.note].map(q).join(","))].join("\r\n");
         exportTextFile({
           filename: "steam-guadao-ledger.csv",
           content: csv,
@@ -4044,19 +4101,21 @@
           return;
         }
         const id = document.getElementById("oId").value;
-        const entry = { id: id || uid(), direction, game: document.getElementById("oGame").value, name, platform: document.getElementById("oPlatform").value, buyPrice: isNaN(buyPrice) ? 0 : buyPrice, qty: Math.max(1, parseInt(document.getElementById("oQty").value, 10) || 1), steamPrice, cooldownDays: Math.max(0, parseInt(document.getElementById("oCooldownDays").value, 10) || 0), status: document.getElementById("oStatus").value, buyTime: new Date(document.getElementById("oBuyTime").value || Date.now()).toISOString(), note: document.getElementById("oNote").value.trim() };
+        const rawBuyDate = new Date(document.getElementById("oBuyTime").value || Date.now());
+        const safeBuyIso = isNaN(rawBuyDate.getTime()) ? new Date().toISOString() : rawBuyDate.toISOString();
+        const entry = { id: id || uid(), direction, game: document.getElementById("oGame").value, name, platform: document.getElementById("oPlatform").value, buyPrice: isNaN(buyPrice) ? 0 : buyPrice, qty: Math.max(1, parseInt(document.getElementById("oQty").value, 10) || 1), steamPrice, cooldownDays: Math.max(0, parseInt(document.getElementById("oCooldownDays").value, 10) || 0), status: document.getElementById("oStatus").value, buyTime: safeBuyIso, note: document.getElementById("oNote").value.trim() };
         if (id) { const i = ledger.findIndex((x) => x.id === id); if (i >= 0) ledger[i] = entry; } else ledger.unshift(entry);
         saveLedger(); closeModal("orderModal"); renderLedger(); renderKpis(); toast("已保存", "ok");
       });
       document.getElementById("btnConfirmSold").addEventListener("click", () => {
         const o = ledger.find((x) => x.id === document.getElementById("soldOrderId").value);
         const p = parseFloat(document.getElementById("soldActualPrice").value);
-        if (o && p > 0) {
-          if (o.direction === "reverse") o.buyPrice = p;
-          else o.steamPrice = p;
-          o.status = "sold";
-          saveLedger(); closeModal("soldModal"); renderLedger(); renderKpis(); toast("已标售出", "ok");
-        }
+        if (!o) return;
+        if (!isFinite(p) || p <= 0) { toast("请输入大于 0 的实际成交单价", "warn"); return; }
+        if (o.direction === "reverse") o.buyPrice = p;
+        else o.steamPrice = p;
+        o.status = "sold";
+        saveLedger(); closeModal("soldModal"); renderLedger(); renderKpis(); toast("已标售出", "ok");
       });
 
       // Paste modal
